@@ -1,19 +1,31 @@
 #include <Arduino.h>
+#include "MedianFilter.h"
 
-#define TRIG_PIN 4  // D4
-#define ECHO_PIN 2  // D2
+struct UltrasonicSensor {
+  uint8_t trig;
+  uint8_t echo;
+};
+
+static const UltrasonicSensor SENSORS[] = {
+  {4, 34},  // Sensor 1; GPIO34 is input only.
+  {15, 32}, // Sensor 2.
+};
+static MedianFilter3 filters[sizeof(SENSORS) / sizeof(SENSORS[0])];
 
 #define SOUND_SPEED_CM 0.0343f
 #define MAX_DISTANCE_CM 400.0f
 
-static float readDistanceCm() {
-  digitalWrite(TRIG_PIN, LOW);
-  delayMicroseconds(2);
-  digitalWrite(TRIG_PIN, HIGH);
-  delayMicroseconds(10);
-  digitalWrite(TRIG_PIN, LOW);
+// Trigger one sensor at a time; allow echoes to settle before the next ping.
+static const unsigned long SENSOR_GAP_MS = 65;
 
-  long duration = pulseIn(ECHO_PIN, HIGH, 30000UL);
+static float readDistanceCm(const UltrasonicSensor& sensor) {
+  digitalWrite(sensor.trig, LOW);
+  delayMicroseconds(2);
+  digitalWrite(sensor.trig, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(sensor.trig, LOW);
+
+  unsigned long duration = pulseIn(sensor.echo, HIGH, 30000UL);
   if (duration == 0) {
     return -1.0f;
   }
@@ -26,18 +38,28 @@ static float readDistanceCm() {
 
 void setup() {
   Serial.begin(115200);
-  pinMode(TRIG_PIN, OUTPUT);
-  pinMode(ECHO_PIN, INPUT);
-  digitalWrite(TRIG_PIN, LOW);
-  Serial.println("HC-SR04 ready (TRIG=D4/GPIO4, ECHO=D2/GPIO2)");
+  for (const auto& sensor : SENSORS) {
+    digitalWrite(sensor.trig, LOW);
+    pinMode(sensor.trig, OUTPUT);
+    pinMode(sensor.echo, INPUT);
+  }
+  Serial.println("HC-SR04 sensor 1 ready (TRIG=GPIO4, ECHO=GPIO34)");
+  Serial.println("HC-SR04 sensor 2 ready (TRIG=GPIO15, ECHO=GPIO32)");
+  Serial.println("Per-sensor median-of-three filter enabled; invalid echoes reset the filter");
 }
 
 void loop() {
-  float cm = readDistanceCm();
-  if (cm < 0.0f) {
-    Serial.println("Distance: out of range");
-  } else {
-    Serial.printf("Distance: %.2f cm\n", cm);
+  for (unsigned int i = 0; i < sizeof(SENSORS) / sizeof(SENSORS[0]); ++i) {
+    float cm = readDistanceCm(SENSORS[i]);
+    float filtered = 0.0f;
+    bool ready = filters[i].update(cm, filtered);
+    if (cm < 0.0f) {
+      Serial.printf("Sensor %u: out of range\n", i + 1);
+    } else if (!ready) {
+      Serial.printf("Sensor %u: warming up (raw: %.2f cm)\n", i + 1, cm);
+    } else {
+      Serial.printf("Sensor %u: %.2f cm (raw: %.2f cm)\n", i + 1, filtered, cm);
+    }
+    delay(SENSOR_GAP_MS);
   }
-  delay(200);
 }

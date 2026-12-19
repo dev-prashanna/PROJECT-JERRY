@@ -15,12 +15,12 @@ char packetBuffer[256];
 // L298N Motor Driver Pins
 // =====================================================
 // Motor A
-#define ENA 25
+#define ENA 5
 #define A_IN1 18
 #define A_IN2 19
 
 // Motor B
-#define ENB 14
+#define ENB 23
 #define B_IN1 21
 #define B_IN2 22
 
@@ -139,27 +139,41 @@ void setup() {
   Serial.println("============================");
 }
 
-void loop() {
+void receivePacket() {
   int packetSize = udp.parsePacket();
 
   if (packetSize) {
     int len = udp.read(packetBuffer, sizeof(packetBuffer) - 1);
     if (len > 0) {
       packetBuffer[len] = '\0';
-      lastCommandMs = millis();
-
       char command = packetBuffer[0];
-      if (command == 'V') {
-        motorSpeed = constrain(atoi(&packetBuffer[1]), 0, 255);
+      // Reject truncated, trailing, and malformed payloads before touching
+      // speed, action, or the movement watchdog. Preserve the PC protocol.
+      if (len != packetSize) return;
+      if (command == 'V' && len >= 2 && len <= 4) {
+        int speed = 0;
+        for (int i = 1; i < len; ++i) {
+          if (packetBuffer[i] < '0' || packetBuffer[i] > '9') return;
+          speed = speed * 10 + packetBuffer[i] - '0';
+        }
+        if (speed > 255) return;
+        motorSpeed = speed;
         Serial.printf("[cmd] speed -> %d\n", motorSpeed);
         if (lastAction != 'S') execute(lastAction);  // apply immediately while driving
-      } else {
+      } else if (len == 1 && (command == 'F' || command == 'B' ||
+                             command == 'L' || command == 'R' || command == 'S')) {
+        lastCommandMs = millis();
         Serial.printf("[cmd] action -> %c\n", command);
         execute(command);
       }
     }
   }
 
+}
+
+void loop() {
+  receivePacket();
+  // Invalid traffic and speed updates must never skip the motion timeout.
   // Failsafe: silence from the controller means stop.
   if (COMMAND_TIMEOUT_MS > 0 && lastAction != 'S' &&
       (millis() - lastCommandMs) > COMMAND_TIMEOUT_MS) {
