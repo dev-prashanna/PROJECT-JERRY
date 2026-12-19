@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JERRY V3 — A Physical Interface for Frontier AI Models</title>
+<style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; color: #172230; background: #fff; font-family: Arial, Helvetica, sans-serif; }
+.page { width: 210mm; height: 297mm; padding: 18mm 18mm 15mm; position: relative; break-after: page; overflow: hidden; }
+.page:last-child { break-after: auto; }
+.kicker { color: #176b75; font-size: 9pt; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 4mm; }
+h1 { font-size: 28pt; line-height: 1.1; margin: 0 0 5mm; letter-spacing: -.03em; }
+h2 { font-size: 19pt; margin: 0 0 6mm; color: #173d50; line-height: 1.15; }
+h3 { font-size: 12pt; margin: 6mm 0 2.5mm; color: #176b75; }
+p, li { font-size: 11.2pt; line-height: 1.47; margin: 0 0 4mm; }
+ul, ol { margin: 1.5mm 0 3mm; padding-left: 5mm; }
+li { padding-left: 1mm; margin-bottom: 1.4mm; }
+.small { font-size: 9.2pt; color: #40515e; }
+.byline { font-size: 11pt; font-weight: 700; color: #173d50; margin-bottom: 2mm; }
+.meta { color: #5b6b77; font-size: 9pt; margin-bottom: 7mm; }
+.hero { display: block; width: 100%; height: 83mm; object-fit: contain; margin: 1mm auto 5mm; }
+.rule { height: 2px; background: #2b8890; margin: 4mm 0 5mm; }
+.callout { background: #eaf5f4; border-left: 3px solid #2b8890; padding: 3.2mm 4mm; margin: 4mm 0; }
+.callout p:last-child { margin-bottom: 0; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 3mm 0 5mm; }
+.card { border: 1px solid #c8d5dc; border-radius: 3mm; padding: 4mm; }
+.card h3 { margin-top: 0; }
+.card p { margin-bottom: 0; }
+.flow { display: grid; grid-template-columns: 1fr 8mm 1fr 8mm 1fr; align-items: center; margin: 4mm 0; gap: 1mm; }
+.node { min-height: 21mm; border: 1px solid #8bb8be; border-radius: 2.5mm; background: #f2f8f8; padding: 3mm; text-align: center; font-size: 9pt; font-weight: 700; }
+.arrow { text-align: center; font-size: 15pt; color: #176b75; }
+table { width: 100%; border-collapse: collapse; margin: 2.5mm 0 4mm; }
+th, td { border-bottom: 1px solid #cbd6db; padding: 2.6mm; text-align: left; vertical-align: top; font-size: 10pt; line-height: 1.38; }
+th { color: #173d50; background: #eaf1f3; }
+.footer { position: absolute; left: 18mm; right: 18mm; bottom: 9mm; border-top: 1px solid #b5c9d0; padding-top: 2mm; display: flex; justify-content: space-between; font-size: 8pt; color: #60717c; }
+.compact p, .compact li { font-size: 10.5pt; line-height: 1.4; margin-bottom: 3mm; }
+.compact .card { padding: 3mm; }
+.compact th, .compact td { font-size: 9.2pt; padding: 2mm; }
+.compact h3 { margin: 4.5mm 0 2mm; }
+.note { color: #536672; font-size: 9.1pt; }
+.refs p { font-size: 9.2pt; margin-bottom: 2mm; overflow-wrap: anywhere; }
+.screens { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm 4mm; margin: 3mm 0 4mm; }
+.screens figure { margin: 0; border: 1px solid #c8d5dc; border-radius: 2mm; padding: 2mm; background: #fbfdfd; }
+.screens img { display: block; width: 100%; height: 64mm; object-fit: contain; background: #edf2f4; }
+.screens figcaption { font-size: 8.3pt; line-height: 1.27; margin-top: 2mm; color: #324956; }
+
+</style>
+</head>
+<body>
+<section class="page">
+<div class="kicker">Exhibition technical paper · December 2026</div>
+<h1>JERRY V3: A Physical Interface for Frontier AI Models</h1>
+<div class="byline">Prashanna Tiwari</div>
+<div class="meta">Independent robotics project · PROJECT JERRY</div>
+<img class="hero" src="../../assets/jerry-v3-cad.png" alt="CAD render of JERRY V3 rover">
+<p class="small">Figure 1. CAD representation of JERRY V3. The drawing illustrates the intended robot body; the current Gazebo sensor profile and the physical firmware profile differ.</p>
+<div class="rule"></div>
+<h3>Abstract</h3>
+<p>JERRY is a playful mobile robot intended to give existing frontier AI models a physical body for interaction. It can present a camera view, hear and speak through connected devices, display expressive responses, and expose bounded movement tools. The project builds the body, the software interfaces, and the safety boundary around movement. It does <strong>not</strong> introduce or train a new foundation model. Language and vision capabilities come from existing models and services, while navigation and motor protection are implemented as conventional robot software.</p>
+<p>This paper explains the physical and simulated architectures, the implemented control path, the limits of present demonstrations, and a practical plan for adding curiosity. Here, <em>curiosity</em> means selecting useful observations based on novelty, uncertainty, and safe reachability; it is proposed future work, not a capability claimed for the current robot.</p>
+<div class="callout"><p><strong>Project claim:</strong> JERRY explores how a robot body can connect advanced models to real sensors and actuators while keeping motion under explicit, inspectable control.</p></div>
+<div class="footer"><span>JERRY V3 · Prashanna Tiwari</span><span>1 / 6</span></div>
+</section>
+
+<section class="page compact">
+<div class="kicker">01 · What is JERRY?</div>
+<h2>A body for interaction</h2>
+<p>A conversational model usually sees text and perhaps images; it does not, by itself, move through a room. JERRY supplies that missing embodiment: a four-wheel rover platform, cameras and proximity sensing, a phone-based visual face, speech input and output, and software that turns high-level requests into short, supervised actions. Its intended personality is playful: looking, responding, asking questions, and eventually choosing what to inspect next.</p>
+<p>The engineering question is how to connect a capable model to physical experience without assuming that plausible language is reliable motion control. In JERRY, the model can interpret a frame or propose an action, but software closer to the hardware checks sensor freshness, mission state, and movement authority. The operator can stop a run. The ESP32 firmware also has its own local motor guard, independent of the desktop model process.</p>
+<h3>What was built</h3>
+<div class="grid">
+<div class="card"><h3>Physical platform</h3><p>ESP32 motor control, front infrared obstacle guard, front/rear ultrasonic telemetry, Wi-Fi control, and a four-wheel chassis represented by a parametric CAD model.</p></div>
+<div class="card"><h3>Phone interface</h3><p>An Android app can stream video, show an animated face, play synthesized speech, and expose optional torch and location controls to the host.</p></div>
+<div class="card"><h3>Multimodal host</h3><p>AURA combines camera input, speech recognition, visual question answering, depth display, memory, dialogue, and a desktop dashboard. It connects existing models; it is not a newly trained AI model.</p></div>
+<div class="card"><h3>Simulation</h3><p>Gazebo and ROS 2 provide a robot model, virtual cameras, a supervised motion path, and repeatable software testing without moving the physical chassis.</p></div>
+</div>
+<h3>Model role versus robot role</h3>
+<table>
+<thead><tr><th>Existing AI models can help with</th><th>JERRY software and hardware provide</th></tr></thead>
+<tbody>
+<tr><td>Understanding speech, images, and instructions</td><td>Microphone and camera inputs, timestamped observations</td></tr>
+<tr><td>Forming a response or proposing a task</td><td>Task admission, action limits, motor commands, stop controls</td></tr>
+<tr><td>Describing what might be interesting</td><td>Evidence storage and, in future work, grounded exploration policy</td></tr>
+</tbody>
+</table>
+<p class="note">“Frontier model” refers to a powerful existing AI model. It is different from a “frontier” in robotic mapping, which means the boundary between known and unknown space. Current integrated JERRY does not run frontier mapping.</p>
+<div class="footer"><span>JERRY V3 · Prashanna Tiwari</span><span>2 / 6</span></div>
+</section>
+
+<section class="page">
+<div class="kicker">02 · Working architecture</div>
+<h2>Perception, decision, and action</h2>
+<p>JERRY is built as a chain of replaceable components. A phone camera or other camera supplies frames to the host. AURA can display the view, use a vision-language model to answer questions, and run relative-depth inference for a near/far display. Host speech processing uses Whisper for recognition and Kokoro for synthesized speech. A model-backed dialogue route can compose answers; a deterministic fallback can handle supported requests without a hosted language model.</p>
+<div class="flow">
+<div class="node">Phone camera / microphone<br>ESP32 telemetry</div><div class="arrow">→</div><div class="node">AURA perception<br>speech · VLM · depth</div><div class="arrow">→</div><div class="node">Dialogue / agent<br>task proposal</div>
+</div>
+<div class="flow">
+<div class="node">Operator request<br>and stop control</div><div class="arrow">→</div><div class="node">Mission executive<br>supervisor · lease</div><div class="arrow">→</div><div class="node">Gazebo adapter or<br>physical ESP32</div>
+</div>
+<p class="small">Figure 2. Information flows toward the model; movement requests pass through a separate supervised path. Camera imagery or memory alone cannot authorize motor movement.</p>
+<h3>Physical rover path</h3>
+<p>The current ESP32 safety firmware accepts movement commands through a web dashboard and exposes `/distances` for front and rear ultrasonic telemetry. A front IR input is checked locally and stops or rejects forward motion when triggered. Reverse and turns are separate directions, and the host and board use short movement leases and STOP commands. Ultrasonic values in this firmware are telemetry; they do not themselves veto all motor directions. Physical Codex exploration code is present, but its documented validation uses a fake board and protocol tests rather than a certified live navigation run.</p>
+<h3>Gazebo path</h3>
+<p>The integrated simulator uses ROS 2 and Gazebo with a forward RGB camera and a colocated <em>metric</em> depth camera. Gazebo depth supplies obstacle distance in metres for low-speed local avoidance; Depth Anything V2 supplies a separate <em>relative</em> depth display. The simulated controller scans or turns toward clearer visible space, stops on stale required inputs, and runs under a task executive, motion supervisor, and expiring actuator command. The integrated simulation does not publish an occupancy map, SLAM pose, or navigation odometry.</p>
+<div class="callout"><p><strong>Key separation:</strong> the physical board has IR and ultrasonic sensing; the current integrated Gazebo robot uses RGB and metric depth. A result from one profile is not evidence that the other profile behaves the same way.</p></div>
+<div class="footer"><span>JERRY V3 · Prashanna Tiwari</span><span>3 / 6</span></div>
+</section>
+
+<section class="page">
+<div class="kicker">03 · Implementation and demonstration</div>
+<h2>System views in operation</h2>
+<p>These screenshots show JERRY's four connected interfaces: simulated perception, the Gazebo robot view, the host assistant, and the physical motor dashboard. The first two are Gazebo; the last is physical ESP32 telemetry and control. A screenshot records a particular session and does not establish long-duration autonomous performance.</p>
+<div class="screens">
+<figure><img src="gazebo-depth-dashboard.png" alt="Gazebo depth-guided exploration dashboard"><figcaption><strong>Figure 3.</strong> Gazebo camera and relative-depth display during a time-bounded run. The visible mission limit reflects this captured session; simulated metric depth drives local avoidance.</figcaption></figure>
+<figure><img src="gazebo-robot-view.png" alt="JERRY robot in a Gazebo room"><figcaption><strong>Figure 4.</strong> Gazebo view of the virtual rover and test room. The image panel shows its simulated forward camera.</figcaption></figure>
+<figure><img src="aura-multimodal-dashboard.png" alt="AURA multimodal assistant dashboard"><figcaption><strong>Figure 5.</strong> AURA with phone camera, inferred relative depth, dialogue, face controls, system state, and memory. This screen does not indicate motor motion.</figcaption></figure>
+<figure><img src="physical-control-dashboard.png" alt="Physical ESP32 control dashboard"><figcaption><strong>Figure 6.</strong> ESP32 web dashboard with drive controls, front IR state, ultrasonic readings, and motor speeds. Readings are session snapshots, not calibrated stopping-distance proof.</figcaption></figure>
+</div>
+<p>For an exhibition demonstration, start with a camera question and spoken reply, then show a deliberate stop. Run Gazebo separately and label it as simulation. If the physical rover moves, identify the flashed firmware and keep the motion supervised.</p>
+<div class="footer"><span>JERRY V3 · Prashanna Tiwari</span><span>4 / 6</span></div>
+</section>
+
+<section class="page">
+<div class="kicker">04 · Limitations</div>
+<h2>Current boundaries and failure modes</h2>
+<p>JERRY is a research prototype. Its main achievement is integration: a body and controlled interfaces for existing AI models. Its present limitations matter as much as its working features because a spoken answer can sound more certain than the underlying sensing supports.</p>
+<table>
+<thead><tr><th>Area</th><th>Current limitation and consequence</th></tr></thead>
+<tbody>
+<tr><td>AI capability</td><td>No new foundation model was trained. Perception and dialogue quality depend on existing models, their configuration, available compute, and the input scene. A visual answer can be wrong.</td></tr>
+<tr><td>Physical perception</td><td>IR and ultrasonic sensors see limited regions. Echo loss, reflective surfaces, lighting, and blind spots can make an obstacle unobserved. The forward IR guard is directional, not a full-body collision envelope.</td></tr>
+<tr><td>Physical qualification</td><td>Source tests and a compiling firmware image are not measured stopping-distance or public-space safety certification. The physical exploration route has not been established by the repository's fake-board checks.</td></tr>
+<tr><td>Simulated navigation</td><td>Current integrated Gazebo has no SLAM, map, pose estimate, frontier planner, or measured travel. It uses local depth choices; it cannot prove full-room coverage or return-to-start capability.</td></tr>
+<tr><td>Depth transfer</td><td>Gazebo metric depth is a simulator sensor. Monocular inferred depth in AURA is relative; its near/far colors cannot be used as uncalibrated real-world metres.</td></tr>
+<tr><td>System dependence</td><td>Phone streaming depends on network quality, host processing, model availability, and correctly matched firmware. Missing or stale data should lead to a stopped or held state.</td></tr>
+</tbody>
+</table>
+<h3>Exhibition interpretation</h3>
+<p>Describe each live screen honestly: camera dialogue, physical motor control, or Gazebo simulation. A rendered model is a design representation, not proof that every modeled sensor is installed. Do not claim the robot learns a room layout or is independently curious based on the current implementation. If a model proposes an interesting object, that is a suggestion for a future task until the robot can ground it in fresh observations and verify a safe route.</p>
+<div class="callout"><p><strong>Design rule:</strong> model output is evidence or a proposal. Sensor validity, motion authority, and the operator's stop command remain separate decisions.</p></div>
+<div class="footer"><span>JERRY V3 · Prashanna Tiwari</span><span>5 / 6</span></div>
+</section>
+
+<section class="page">
+<div class="kicker">05 · Future work</div>
+<h2>How to add curiosity</h2>
+<p>Curiosity should mean choosing a useful next observation, not simply driving whenever a language model asks to “explore.” A safe implementation needs a measurable world state, a way to compare new evidence with memory, and a planner that can reject goals outside known clearance. The model may help name or explain a target, but it should not directly publish motor commands.</p>
+<h3>Proposed development sequence</h3>
+<ol>
+<li><strong>Establish geometry and evidence.</strong> Calibrate the physical camera, sensor placement, body footprint, and stopping distance. Add timestamped frames, sensor quality, pose with uncertainty, and a tested local map. Stop when pose or sensor support is too weak.</li>
+<li><strong>Measure novelty.</strong> Compare a new scene with stored visual features and known places. Mark a view interesting when it contains an unfamiliar object, a high-uncertainty observation, or an unseen reachable region. Record evidence IDs so a later claim points back to a real frame.</li>
+<li><strong>Rank candidate questions or viewpoints.</strong> For each candidate, estimate information gain, likelihood of reaching it, travel cost, and risk. One possible score is <em>utility = expected information gain − travel cost − risk penalty</em>. Scores are proposals, not actuator authorization.</li>
+<li><strong>Act through the existing supervisor.</strong> Admit one bounded mission, take a short safe action, inspect again, and ask whether the expected information was gained. Replan or stop when data becomes stale, progress is unmeasured, or a recovery budget is exhausted.</li>
+<li><strong>Make curiosity legible.</strong> Show “I am looking at the unfamiliar box because…” on the dashboard and explain uncertainty in speech. Save what JERRY observed, what it inferred, and whether the observation changed its knowledge.</li>
+</ol>
+<h3>Evaluation before a public autonomous demo</h3>
+<p>Use fixed Gazebo worlds with varied lighting, obstacles, and sensor faults. Measure new valid observations per minute, repeated visits, false novelty alerts, stop latency, collision rate, and supervisor vetoes. Repeat with the physical rover only after calibration, guarded low-speed tests, and recorded recovery behavior. A useful curiosity system should gain information while preserving predictable stopping and clear operator control.</p>
+<div class="rule"></div>
+<div class="refs">
+<p><strong>Project sources:</strong> <code>README.md</code>; <code>AURA/README.md</code>; <code>esp32-robot-safety/README.md</code>; <code>simulation/README.md</code>; <code>docs/JERRY_MCP.md</code>; <code>docs/JERRY_CODEX_EXPLORATION.md</code>. Repository: github.com/dev-prashanna/PROJECT-JERRY.</p>
+</div>
+<div class="footer"><span>JERRY V3 · Prashanna Tiwari</span><span>6 / 6</span></div>
+</section>
+</body>
+</html>

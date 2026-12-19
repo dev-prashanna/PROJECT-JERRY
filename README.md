@@ -4,6 +4,8 @@
 
 JERRY V3 is a robot project with ESP32 drive firmware, an Android camera and face app, a Python multimodal assistant, and a Gazebo simulation. This repository contains source, configuration examples, launch scripts, and tests. Model weights, credentials, built APKs, and run output are supplied or generated separately.
 
+Read the [six-page exhibition technical paper](docs/exhibition/JERRY_V3_Technical_Paper.pdf) for the project overview, architecture, limitations, and a plan for adding curiosity. Its [HTML source](docs/exhibition/JERRY_V3_Technical_Paper.html) includes the supporting screenshots.
+
 ## Repository map
 
 | Path | Purpose |
