@@ -26,6 +26,7 @@ class CameraManager:
         self.settings = settings or get_settings().camera
         self.buffer = FrameBuffer(max_age_s=self.settings.max_frame_age_s)
         self._cap = None
+        self._phone = None
         self._thread: Optional[threading.Thread] = None
         self._stop = threading.Event()
         self._lock = threading.RLock()
@@ -47,15 +48,71 @@ class CameraManager:
             if self._thread and self._thread.is_alive():
                 return
             self._stop.clear()
-            self._open_locked()
+            if self.settings.source == "phone":
+                # AURA can also be launched with AURA/ as the working directory.
+                import sys
+                from config.settings import WORKSPACE_ROOT
+                if str(WORKSPACE_ROOT) not in sys.path:
+                    sys.path.append(str(WORKSPACE_ROOT))
+                from phone_camera import PhoneCamera
+                self._phone = PhoneCamera(
+                    self.settings.url or None, url_file=self.settings.url_file,
+                    reconnect_delay=self.settings.reconnect_interval_s,
+                ).start()
+                self._status = "reconnecting"
+            elif self.settings.source == "camera":
+                self._open_locked()
+            else:
+                raise CameraError(f"Unknown camera source: {self.settings.source}")
             self._thread = threading.Thread(
-                target=self._capture_loop, name="camera-capture", daemon=True
+                target=self._phone_loop if self._phone else self._capture_loop,
+                name="camera-capture", daemon=True
             )
             self._thread.start()
-        log.info("camera started (index=%s)", self.settings.device_index)
+        log.info("camera started (source=%s, index=%s)", self.settings.source, self.settings.device_index)
+
+    def _phone_loop(self) -> None:
+        previous = None
+        start = time.monotonic()
+        count = 0
+        while not self._stop.is_set():
+            try:
+                frame = self._phone.read(timeout=0.25,
+                    max_age=self.settings.max_frame_age_s, after_id=previous)
+            except TimeoutError:
+                latest = self.buffer.latest_fresh()
+                if not self._phone.diagnostics["connected"] or latest is None:
+                    self.buffer.clear()
+                    self._status = "reconnecting"
+                    self._error = "Phone stream disconnected; waiting for fresh video"
+                    if not self.settings.auto_reconnect:
+                        self._status = "error"
+                        break
+                continue
+            except RuntimeError:
+                break
+            if self._stop.is_set():
+                break
+            previous = frame.frame_id
+            self.buffer.put(frame.bgr, source="phone", timestamp=frame.timestamp,
+                fps=self.settings.fps, meta={"phone_frame_id": frame.frame_id,
+                "received_at_monotonic": frame.received_at,
+                "timestamp_kind": "local_receive"})
+            self._frames_seen += 1
+            self._check_blank(frame.bgr)
+            count += 1
+            elapsed = time.monotonic() - start
+            if elapsed >= 1.0:
+                self._fps = count / elapsed
+                count = 0
+                start = time.monotonic()
+            self._status = "running"
+            self._error = None
 
     def _open_locked(self) -> None:
-        import cv2
+        try:import cv2
+        except ImportError as exc:
+            raise CameraError('Camera backend unavailable; install requirements-desktop.txt') from exc
 
         self._release_locked()
         index = self.settings.device_index
@@ -187,8 +244,12 @@ class CameraManager:
         thread = self._thread
         if thread and thread.is_alive():
             thread.join(timeout=3.0)
+        if self._phone is not None:
+            self._phone.close()
+            self._phone = None
         with self._lock:
             self._release_locked()
+        self.buffer.clear()
         self._status = "stopped"
         log.info("camera released")
 

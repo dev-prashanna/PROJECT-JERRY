@@ -151,7 +151,7 @@ class DepthService:
             return
         while not self._stop.is_set():
             try:
-                frame = self.camera.buffer.get(copy=True)
+                frame = self.camera.buffer.latest_fresh()
             except Exception:  # noqa: BLE001
                 frame = None
             if frame is None or frame.frame_id == self._last_infer_id:
@@ -195,10 +195,15 @@ def get_depth_service(camera: Any, settings: Optional[DepthSettings] = None) -> 
 
 
 def stop_depth_service(camera: Any, timeout_s: float = 2.0) -> None:
-    """Stop (and forget) the depth service bound to ``camera``, if any."""
+    """Stop the depth worker bound to ``camera``, if any.
+
+    The singleton itself is kept: the GUI panel holds a reference to it, and
+    a later "depth view on" must restart *that* instance instead of leaving
+    the panel pointing at a stale one.
+    """
     key = id(camera)
     with _SERVICES_LOCK:
-        svc = _SERVICES.pop(key, None)
+        svc = _SERVICES.get(key)
     if svc is not None:
         svc.stop(timeout_s=timeout_s)
 

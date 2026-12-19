@@ -5,6 +5,7 @@ import xml.etree.ElementTree as ET
 import json,math,copy,yaml
 P=Path(__file__).resolve().parents[1]
 manifest=json.loads((P/'meshes/manifest.json').read_text())
+manifest['links'] = {name: info for name, info in manifest['links'].items() if 'ultrasonic' not in name}
 urdf=ET.parse(P/'urdf/vbmd.urdf').getroot()
 def el(p,tag,text=None,**a):
  x=ET.SubElement(p,tag,{k:str(v) for k,v in a.items()});x.text=None if text is None else str(text);return x
@@ -50,6 +51,10 @@ for name,info in manifest['links'].items():
   cam=el(sen,'camera');el(cam,'camera_info_topic','/camera/camera_info');el(cam,'horizontal_fov',2*math.atan(640/480*math.tan(math.radians(55)/2)))
   im=el(cam,'image');el(im,'width',640);el(im,'height',480);el(im,'format','R8G8B8')
   clip=el(cam,'clip');el(clip,'near','.003');el(clip,'far',8)
+  depth=el(l,'sensor',name='metric_depth_cam',type='depth_camera');el(depth,'topic','/camera/depth_metric');el(depth,'gz_frame_id','camera_optical_frame');el(depth,'always_on','true');el(depth,'update_rate',10)
+  depth_cam=el(depth,'camera');el(depth_cam,'horizontal_fov',2*math.atan(640/480*math.tan(math.radians(55)/2)))
+  depth_image=el(depth_cam,'image');el(depth_image,'width',320);el(depth_image,'height',240);el(depth_image,'format','R_FLOAT32')
+  depth_clip=el(depth_cam,'clip');el(depth_clip,'near','.05');el(depth_clip,'far',5)
 # Requested navigation sensors at the CAD chip centers. The MPU exposes gyro/accel only.
 base=model.find("link[@name='base_link']")
 for name,kind,pos,topic,frame,rate in [('mpu6050','imu','0 -.020 .04955 0 0 0','/sim/imu_raw','imu_link',100),('compass','magnetometer','-.028 .043 .1345 0 0 0','/magnetometer/data_raw','magnetometer_link',20)]:
@@ -213,10 +218,10 @@ br('/sim/imu_raw','/sim/imu_raw','sensor_msgs/msg/Imu','gz.msgs.IMU')
 br('/magnetometer/data_raw','/magnetometer/data_raw','sensor_msgs/msg/MagneticField','gz.msgs.Magnetometer')
 br('/clock','/clock','rosgraph_msgs/msg/Clock','gz.msgs.Clock')
 br('/camera/image_raw','/camera/image_raw','sensor_msgs/msg/Image','gz.msgs.Image')
+br('/camera/depth_metric','/camera/depth_metric','sensor_msgs/msg/Image','gz.msgs.Image')
 br('/camera/camera_info','/camera/camera_info','sensor_msgs/msg/CameraInfo','gz.msgs.CameraInfo')
 br('/sim/keyboard','/keyboard/keypress','std_msgs/msg/Int32','gz.msgs.Int32')
 br('/joint_states','/model/vbmd/joint_state','sensor_msgs/msg/JointState','gz.msgs.Model')
 br('/sim/cmd_vel_safe','/model/vbmd/cmd_vel','geometry_msgs/msg/Twist','gz.msgs.Twist','ROS_TO_GZ')
-for side in ['front','left','rear','right']:br('/sim/sonar_rays/'+side,'/sim/sonar_rays/'+side,'sensor_msgs/msg/LaserScan','gz.msgs.LaserScan')
 (P/'config/gazebo_bridge.yaml').write_text(yaml.safe_dump(bridge,sort_keys=False))
 print('Generated Gazebo robot, interactive world, and ROS bridge configuration.')

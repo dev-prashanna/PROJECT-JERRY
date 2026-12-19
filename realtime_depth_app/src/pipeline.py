@@ -61,6 +61,8 @@ class InferenceWorker(threading.Thread):
                 continue
             try:
                 result = self.engine.infer(frame.image, frame_id=frame.id, t_capture=frame.t_capture)
+                if self._stop_event.is_set():
+                    break
                 if self.smoother.enabled:
                     result.depth = self.smoother.apply(result.depth)
                 self.depth_slot.put(result)
@@ -100,6 +102,8 @@ class Pipeline:
         self.stats = PipelineStats()
 
     def start(self) -> None:
+        if self._started or self.capture.ident is not None or self.inference.ident is not None:
+            raise RuntimeError("A pipeline owns one worker lifetime; create a new pipeline after shutdown")
         self.capture.start()
         self.inference.start()
         self._started = True
@@ -114,12 +118,21 @@ class Pipeline:
     def latest_depth(self) -> DepthResult | None:
         return self.depth_slot.get()
 
-    def stop(self) -> None:
+    def stop(self, timeout_s: float | None = None) -> None:
+        """Wait for owned workers; a bounded timeout explicitly reports failure.
+
+        Threads cannot safely interrupt a model call. The default waits for
+        that call instead of falsely releasing its model to a replacement.
+        """
         self.capture.stop()
         self.inference.stop()
+        deadline = time.monotonic() + timeout_s if timeout_s is not None else None
         for worker in (self.capture, self.inference):
             if worker.is_alive():
-                worker.join(timeout=2.0)
+                worker.join(timeout=max(0., deadline-time.monotonic()) if deadline is not None else None)
+        alive = [worker.name for worker in (self.capture, self.inference) if worker.is_alive()]
+        if alive:
+            raise TimeoutError("Pipeline shutdown incomplete; workers still own resources: " + ", ".join(alive))
         self.source.release()
         self._started = False
 

@@ -33,6 +33,8 @@ _SELF_ENROLL_MARKERS = (
     "remember my",
     "enroll me",
     "my identity",
+    "my name is",
+    "call me ",
     "remember me",
 )
 

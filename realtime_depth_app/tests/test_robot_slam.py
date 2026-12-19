@@ -175,7 +175,7 @@ def test_measured_corner_stall_recovers_without_replacing_destination():
     clear=(grid==0)&~ndimage.binary_dilation(grid==100,structure=xx*xx+yy*yy<=radius*radius)
     clear &= ndimage.distance_transform_edt(grid==0)*occupancy.resolution>=.11
     for tick in range(800):
-        if tick%10==0:planner.plan(occupancy,pose,tick*.05)
+        if tick%10==0:planner.plan(occupancy,pose,tick*.05,movement_enabled=True)
         planner.navigation=navigation
         decision=planner.command(pose,readings,safety,True)
         previous=pose.copy()
@@ -414,13 +414,13 @@ def test_only_confirmed_arrival_permits_a_new_destination():
     p=FrontierPlanner();p.plan(m,[0.,0.,0.],0.)
     goal=list(p.goal);identity=p.goal_id
     near=[goal[0]-.10,goal[1],0.]
-    p.plan(m,near,30.)
+    p.plan(m,near,30.,movement_enabled=True)
     assert p.goal==goal and p.state=='ARRIVING' and p.completed_goals==0
-    p.plan(m,near,30.6)
+    p.plan(m,near,30.6,movement_enabled=True)
     assert p.goal==goal and p.state=='ARRIVED' and p.completed_goals==1
-    p.plan(m,near,31.)
+    p.plan(m,near,31.,movement_enabled=True)
     assert p.goal==goal and p.goal_id==identity
-    p.plan(m,near,32.2)
+    p.plan(m,near,32.2,movement_enabled=True)
     assert p.goal!=goal and p.goal_id==identity+1 and p.completed_goals==1
 
 

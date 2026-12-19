@@ -68,9 +68,43 @@ class RecallArgs(BaseModel):
     transcript: str = Field(default="", max_length=1000)
 
 
+class TorchArgs(BaseModel):
+    enabled: bool = True
+
+
+class SpeakerTargetArgs(BaseModel):
+    target: str = Field(default="phone", pattern="^(phone|computer)$")
+
+
+class DuplexModeArgs(BaseModel):
+    mode: str = Field(default="status", pattern="^(on|off|pause|resume|status)$")
+
+
+class CameraViewArgs(BaseModel):
+    view: str = Field(default="depth", pattern="^(depth|faces)$")
+    enabled: bool = True
+
+
 def build_registry(ctx: "ToolContext") -> ToolRegistry:
     """Create a registry bound to a live :class:`ToolContext`."""
     reg = ToolRegistry()
+
+    @reg.decorator(
+        "get_phone_location",
+        "Read the phone's GPS coordinates, accuracy, provider and fix age. Never infer a location without a fix.",
+        args_model=EmptyArgs,
+        timeout_s=5.0,
+        tags=("system", "location"),
+    )
+    def get_phone_location() -> ToolResult:
+        client = getattr(ctx, "phone_client", None)
+        if client is None:
+            return ToolResult(tool="get_phone_location", text="Phone location is not configured.")
+        from phone_camera.control import location_summary
+        state = client.status()
+        # Carry location evidence, without unrelated phone control state.
+        location = {key: value for key, value in state.items() if key.startswith("location")}
+        return ToolResult(tool="get_phone_location", text=location_summary(location), payload=location)
 
     @reg.decorator(
         "analyze_camera",
@@ -347,7 +381,193 @@ def build_registry(ctx: "ToolContext") -> ToolRegistry:
     def recall_visual_memory(query: str = "", transcript: str = "") -> ToolResult:
         return ctx.memory_tool("recall_visual", {"query": query, "transcript": transcript})
 
+    # -- Full-duplex / dashboard controls -------------------------------
+    @reg.decorator(
+        "set_phone_torch",
+        "Turn the connected phone's flashlight on or off.",
+        args_model=TorchArgs,
+        timeout_s=5.0,
+        tags=("system", "phone"),
+    )
+    def set_phone_torch(enabled: bool = True) -> ToolResult:
+        client = getattr(ctx, "phone_client", None)
+        if client is None:
+            return ToolResult.failure("set_phone_torch", "the phone is not connected")
+        try:
+            state = client.set_torch(bool(enabled))
+        except Exception as exc:  # noqa: BLE001 - surfaced as a tool failure
+            return ToolResult.failure("set_phone_torch", f"torch control failed: {exc}")
+        payload = dict(state) if isinstance(state, dict) else {}
+        payload.setdefault("enabled", bool(enabled))
+        return ToolResult(
+            tool="set_phone_torch",
+            text=f"flashlight {'on' if enabled else 'off'}",
+            payload=payload,
+        )
+
+    @reg.decorator(
+        "set_speaker_target",
+        "Send AURA's speech to the phone speaker or this computer's speakers.",
+        args_model=SpeakerTargetArgs,
+        timeout_s=5.0,
+        tags=("system", "audio"),
+    )
+    def set_speaker_target(target: str = "phone") -> ToolResult:
+        player = getattr(ctx, "player", None)
+        setter = getattr(player, "set_output_target", None)
+        if player is None or not callable(setter):
+            return ToolResult.failure("set_speaker_target", "audio output control is unavailable")
+        try:
+            setter(target)
+        except Exception as exc:  # noqa: BLE001
+            return ToolResult.failure("set_speaker_target", str(exc))
+        return ToolResult(
+            tool="set_speaker_target",
+            text=f"audio output set to {target}",
+            payload={"target": target},
+        )
+
+    @reg.decorator(
+        "set_duplex_mode",
+        "Control the always-on microphone: on, off, pause, resume or status.",
+        args_model=DuplexModeArgs,
+        timeout_s=5.0,
+        tags=("system", "voice"),
+    )
+    def set_duplex_mode(mode: str = "status") -> ToolResult:
+        controls = getattr(ctx, "controls", None)
+        if controls is None:
+            return ToolResult.failure("set_duplex_mode", "duplex control is unavailable")
+        if mode in {"on", "off"}:
+            status = controls.set_duplex(mode == "on")
+        else:
+            duplex = getattr(controls, "duplex", None)
+            if mode == "pause" and duplex is not None:
+                duplex.pause()
+            elif mode == "resume" and duplex is not None:
+                duplex.resume()
+            status = {"enabled": getattr(controls, "duplex_enabled", False)}
+            if duplex is not None:
+                status.update(duplex.status())
+        return ToolResult(
+            tool="set_duplex_mode",
+            text=_duplex_status_text(status),
+            payload=dict(status),
+        )
+
+    @reg.decorator(
+        "set_camera_view",
+        "Turn the depth-map view or the face-detection overlay on or off.",
+        args_model=CameraViewArgs,
+        timeout_s=8.0,
+        tags=("system", "perception"),
+    )
+    def set_camera_view(view: str = "depth", enabled: bool = True) -> ToolResult:
+        camera = getattr(ctx, "camera", None)
+        if camera is None:
+            return ToolResult.failure("set_camera_view", "no camera configured")
+        try:
+            if view == "depth":
+                return _toggle_depth(camera, enabled)
+            return _toggle_faces(ctx, camera, enabled)
+        except Exception as exc:  # noqa: BLE001
+            return ToolResult.failure("set_camera_view", str(exc))
+
+    @reg.decorator(
+        "stop_audio",
+        "Stop AURA's speech immediately. Does not cancel the current task.",
+        args_model=EmptyArgs,
+        timeout_s=3.0,
+        tags=("system", "audio"),
+    )
+    def stop_audio() -> ToolResult:
+        # Deliberately player-only: cancelling the scheduler from inside a
+        # tool would abort the very turn that asked for it.
+        player = getattr(ctx, "player", None)
+        if player is None:
+            return ToolResult.failure("stop_audio", "no audio player configured")
+        try:
+            player.stop()
+        except Exception as exc:  # noqa: BLE001
+            return ToolResult.failure("stop_audio", str(exc))
+        return ToolResult(tool="stop_audio", text="speech stopped", payload={"stopped": True})
+
     return reg
+
+
+def _duplex_status_text(status: dict) -> str:
+    if not status.get("enabled"):
+        return "the always-on microphone is off; AURA is in push-to-talk mode"
+    if not status.get("running"):
+        return "the always-on microphone is enabled but not running"
+    if status.get("paused"):
+        return "the always-on microphone is paused"
+    return (
+        "the always-on microphone is on: "
+        f"{status.get('utterances', 0)} utterances, "
+        f"{status.get('barges', 0)} interruptions"
+    )
+
+
+def _toggle_depth(camera, enabled: bool) -> ToolResult:
+    from src.perception.depth_service import get_depth_service, stop_depth_service
+
+    if not enabled:
+        stop_depth_service(camera)
+        return ToolResult(
+            tool="set_camera_view",
+            text="depth view off",
+            payload={"view": "depth", "enabled": False},
+        )
+    svc = get_depth_service(camera)
+    svc.start()
+    if not svc.running:
+        return ToolResult.failure(
+            "set_camera_view",
+            "the depth view is disabled in settings or the camera is unavailable",
+        )
+    return ToolResult(
+        tool="set_camera_view",
+        text="depth view on",
+        payload={
+            "view": "depth",
+            "enabled": True,
+            "frames": svc.frames_processed,
+            "last_error": svc.last_error,
+        },
+    )
+
+
+def _toggle_faces(ctx, camera, enabled: bool) -> ToolResult:
+    from src.perception.face_overlay_service import (
+        get_face_overlay_service,
+        stop_face_overlay_service,
+    )
+
+    if not enabled:
+        stop_face_overlay_service(camera)
+        return ToolResult(
+            tool="set_camera_view",
+            text="face overlay off",
+            payload={"view": "faces", "enabled": False},
+        )
+    engine = getattr(ctx, "memory_engine", None)
+    face_service = getattr(engine, "face_service", None) if engine is not None else None
+    if face_service is None:
+        return ToolResult.failure(
+            "set_camera_view", "face recognition is not available"
+        )
+    svc = get_face_overlay_service(camera, face_service)
+    svc.start()
+    if not svc.running:
+        return ToolResult.failure(
+            "set_camera_view", "the face overlay could not start"
+        )
+    return ToolResult(
+        tool="set_camera_view",
+        text="face overlay on",
+        payload={"view": "faces", "enabled": True, "faces": 0},
+    )
 
 
 class ToolContext:
@@ -385,6 +605,8 @@ class ToolContext:
         return self._vlm
 
     def analyze_camera(self, question: str, capture_mode: str = "fresh") -> ToolResult:
+        from src.utils.cancellation import checkpoint, commit_guard
+        checkpoint()
         started = time.perf_counter()
         question = (question or "").strip() or "Describe everything visible in front of the camera."
         pending = getattr(self, "pending_snapshot", None)
@@ -401,9 +623,10 @@ class ToolContext:
             log.warning("snapshot failed: %s", exc)
             return ToolResult.failure("analyze_camera", f"camera snapshot failed: {exc}")
 
+        checkpoint()
         self.pending_snapshot = None
         evidence: VisualEvidence = self.vlm.ask(frame, question)
-        self.memory.record_evidence(evidence)
+        with commit_guard():self.memory.record_evidence(evidence)
 
         if not evidence.usable:
             return ToolResult(
@@ -457,6 +680,8 @@ class ToolContext:
 
     def memory_tool(self, operation: str, arguments: dict[str, Any]) -> ToolResult:
         """Dispatch a memory operation through the MMS facade."""
+        from src.utils.cancellation import checkpoint
+        checkpoint()
         from src.memory.exceptions import MemoryError
         from src.memory.models import (
             CorrectFactRequest,

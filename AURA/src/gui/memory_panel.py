@@ -8,6 +8,7 @@ confirmation dialog; person deletions get a stronger warning.
 from __future__ import annotations
 
 from typing import Any, Optional
+from types import SimpleNamespace
 
 from PySide6.QtCore import QThread, QTimer, Qt, Signal
 from PySide6.QtWidgets import (
@@ -18,6 +19,7 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QMessageBox,
     QPushButton,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -41,6 +43,25 @@ class _ForgetWorker(QThread):
             result = self._engine.delete_memory(self._request)
             self.finished_ok.emit(result)
         except Exception as exc:  # noqa: BLE001 - surface anything to the UI
+            self.failed.emit(str(exc))
+
+
+class _ForgetCompartmentWorker(QThread):
+    finished_ok = Signal(object)
+    failed = Signal(str)
+
+    def __init__(self, agent: Any, compartment: str, record_id: str, parent=None) -> None:
+        super().__init__(parent)
+        self._agent = agent
+        self._compartment = compartment
+        self._record_id = record_id
+
+    def run(self) -> None:
+        try:
+            from aura_mcp.service import AuraService
+            AuraService(self._agent).memory_delete_compartment(self._compartment, self._record_id)
+            self.finished_ok.emit(SimpleNamespace(ok=True))
+        except Exception as exc:
             self.failed.emit(str(exc))
 
 
@@ -81,6 +102,16 @@ class MemoryPanel(QFrame):
         self._facts.setMinimumHeight(110)
         self._history = QListWidget()
         self._history.setMinimumHeight(110)
+        self._compartment_tabs = QTabWidget()
+        self._compartment_lists: dict[str, QListWidget] = {}
+        for compartment, tab_title in (
+            ('persons', 'Persons'), ('objects', 'Objects'),
+            ('places_scenes', 'Places & scenes'), ('knowledge', 'Knowledge'),
+        ):
+            listing = QListWidget()
+            listing.setMinimumHeight(90)
+            self._compartment_lists[compartment] = listing
+            self._compartment_tabs.addTab(listing, tab_title)
 
         self._refresh_btn = QPushButton("Refresh")
         self._refresh_btn.clicked.connect(self.refresh)
@@ -95,6 +126,7 @@ class MemoryPanel(QFrame):
         layout = QVBoxLayout(self)
         layout.addWidget(title)
         layout.addWidget(self._status)
+        layout.addWidget(self._compartment_tabs)
         ent_label = QLabel("Entities")
         ent_label.setProperty("key", True)
         layout.addWidget(ent_label)
@@ -125,6 +157,8 @@ class MemoryPanel(QFrame):
             self._entities.clear()
             self._facts.clear()
             self._history.clear()
+            for listing in self._compartment_lists.values():
+                listing.clear()
             return
         try:
             result = engine.list_memories()
@@ -141,6 +175,7 @@ class MemoryPanel(QFrame):
             f"{counts.get('face_embeddings', 0)} faces · "
             f"{counts.get('object_embeddings', 0)} objects"
         )
+        self._refresh_compartments(engine, result.payload.get('compartments', {}))
 
         self._entities.blockSignals(True)
         self._facts.blockSignals(True)
@@ -153,6 +188,27 @@ class MemoryPanel(QFrame):
             self._facts.blockSignals(False)
             self._history.blockSignals(False)
         self._refresh_history(engine)
+
+    def _refresh_compartments(self, engine: Any, counts: dict) -> None:
+        memory = getattr(engine, 'compartments', None)
+        if memory is None:
+            return
+        for index, (compartment, listing) in enumerate(self._compartment_lists.items()):
+            self._compartment_tabs.setTabText(
+                index, f"{self._compartment_tabs.tabText(index).split(' (')[0]} ({counts.get(compartment, 0)})"
+            )
+            try:
+                records = memory.search(compartment, limit=50)
+            except Exception:
+                continue
+            listing.clear()
+            for record in records:
+                title = record.get('full_name') or record.get('label') or record['record_id']
+                detail = record.get('description') or record.get('notes') or record.get('value') or ''
+                item = QListWidgetItem(f"{title} — {detail[:100]}" if detail else title)
+                item.setData(Qt.ItemDataRole.UserRole, record['record_id'])
+                item.setToolTip(str(record))
+                listing.addItem(item)
 
     def _populate_entities(self, entities: list[dict]) -> None:
         selected = self._selected_entity_id()
@@ -212,11 +268,25 @@ class MemoryPanel(QFrame):
             return
         entity_item = self._entities.currentItem()
         fact_item = self._facts.currentItem()
-        if entity_item is None and fact_item is None:
-            QMessageBox.information(self, "Forget", "Select an entity or fact first.")
+        compartment = list(self._compartment_lists)[self._compartment_tabs.currentIndex()]
+        selected = self._compartment_lists[compartment].currentItem()
+        if selected is None and entity_item is None and fact_item is None:
+            QMessageBox.information(self, "Forget", "Select a memory record first.")
             return
 
-        if entity_item is not None:
+        if selected is not None:
+            record_id = selected.data(Qt.ItemDataRole.UserRole)
+            title = selected.text().split(' — ', 1)[0]
+            answer = QMessageBox.warning(
+                self, 'Forget memory', f"Delete '{title}' from {compartment}?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+            summary = f'forgot {title}'
+            self._worker = _ForgetCompartmentWorker(self._agent, compartment, str(record_id), self)
+        elif entity_item is not None:
             entity_id = entity_item.data(Qt.ItemDataRole.UserRole)
             info = self._entity_rows.get(str(entity_id), {})
             name = info.get("name", entity_id)
@@ -239,6 +309,7 @@ class MemoryPanel(QFrame):
                 return
             request = ForgetRequest(entity_id=str(entity_id))
             summary = f"forgot {name}"
+            self._worker = _ForgetWorker(engine, request, self)
         else:
             fact_id = fact_item.data(Qt.ItemDataRole.UserRole)
             info = self._fact_rows.get(str(fact_id), {})
@@ -255,8 +326,8 @@ class MemoryPanel(QFrame):
             request = ForgetRequest(fact_id=str(fact_id))
             summary = f"forgot fact {info.get('predicate')}"
 
+            self._worker = _ForgetWorker(engine, request, self)
         self._forget_btn.setEnabled(False)
-        self._worker = _ForgetWorker(engine, request, self)
         self._worker.finished_ok.connect(self._on_forget_done)
         self._worker.failed.connect(self._on_forget_failed)
         self._worker._summary = summary  # type: ignore[attr-defined]

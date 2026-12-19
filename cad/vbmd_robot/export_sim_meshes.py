@@ -9,10 +9,7 @@ D=App.ActiveDocument
 assert D is not None and D.getObject('Wheel_Front_Left'), 'Activate the VBMD robot document first'
 link_poses={
  'base_link':([0,0,0],0),
- 'front_ultrasonic_link':([72,0,51],0),
  'rear_ultrasonic_link':([-72,0,51],180),
- 'left_ultrasonic_link':([0,55,68],90),
- 'right_ultrasonic_link':([0,-55,68],-90),
  'camera_link':([75.7,0,72],0),
 }
 for side,y in [('left',68),('right',-68)]:
@@ -41,6 +38,7 @@ for o in D.Objects:
  if not hasattr(o,'Shape') or hasattr(o,'Group') or o.TypeId=='Sketcher::SketchObject':continue
  if not len(o.Shape.Solids) or not visible(o):continue
  link=link_for(o)
+ if link not in poses:continue  # Ignore removed side modules in older CAD documents.
  sh=o.Shape.copy()
  sh.Placement=poses[link].inverse().multiply(o.getGlobalPlacement()).multiply(o.Placement.inverse()).multiply(sh.Placement)
  rgb=tuple(round(c,4) for c in o.ViewObject.ShapeColor[:3]); alpha=round(1-o.ViewObject.Transparency/100,3)

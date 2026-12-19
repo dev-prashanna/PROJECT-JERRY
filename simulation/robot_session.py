@@ -11,7 +11,7 @@ import time
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
-from sensor_msgs.msg import Image, Range
+from sensor_msgs.msg import Image
 from rosgraph_msgs.msg import Clock
 
 
@@ -25,7 +25,7 @@ def main():
     root=Path(__file__).resolve().parents[1]
     rclpy.init();node=Node('vbmd_session_launcher')
     seen={}
-    topics=[('/clock',Clock),('/camera/image_raw',Image)]+[('/ultrasonic/'+s,Range) for s in ['front','left','rear','right']]
+    topics=[('/clock',Clock),('/camera/image_raw',Image)]
     subscriptions=[node.create_subscription(kind,topic,lambda msg,t=topic:seen.__setitem__(t,time.monotonic()),qos_profile_sensor_data) for topic,kind in topics]
     def poll(seconds):
         until=time.monotonic()+seconds
@@ -61,7 +61,7 @@ def main():
                     break
                 raise RuntimeError('Gazebo paused or sensor bridge incomplete: '+', '.join(missing))
             poll(.2)
-        print('Robot sensors connected. Loading vision and SLAM; movement waits for valid inputs.',flush=True)
+        print('Camera connected. Loading depth model; movement waits for valid inputs.',flush=True)
         cmd=[sys.executable,str(root/'realtime_depth_app/robot_live.py'),'--mode',args.mode]
         if not args.monitor:cmd.append('--auto')
         cmd.extend(extra)

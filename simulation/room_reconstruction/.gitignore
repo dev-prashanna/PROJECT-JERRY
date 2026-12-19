@@ -1,0 +1,4 @@
+source/
+*_inspect.jpg
+validation/*.log
+__pycache__/

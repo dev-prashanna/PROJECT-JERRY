@@ -89,6 +89,21 @@ class PathFollower:
     def __init__(self):
         self.goal=None
         self.aligning=False
+        self._safe_grid=None
+        self._safe_map=None
+        self._safe_resolution=None
+
+    def safe_map(self,navigation):
+        grid=navigation['grid'];resolution=navigation['resolution']
+        # Comparing cell contents also invalidates on normal range updates;
+        # a loop-correction-only map_revision is insufficient for safety.
+        if (self._safe_grid is None or self._safe_resolution!=resolution
+                or not np.array_equal(self._safe_grid,grid)):
+            radius=int(math.ceil(.13/resolution));yy,xx=np.ogrid[-radius:radius+1,-radius:radius+1]
+            self._safe_map=(grid==0)&~ndimage.binary_dilation(grid==100,structure=xx*xx+yy*yy<=radius*radius)
+            self._safe_map &= ndimage.distance_transform_edt(grid==0)*resolution>=.11
+            self._safe_grid=grid.copy();self._safe_resolution=resolution
+        return self._safe_map
 
     def command(self,pose,path,goal,safety,navigation=None):
         if tuple(goal)!=self.goal:
@@ -105,9 +120,7 @@ class PathFollower:
         safe=None
         if navigation and 'grid' in navigation:
             grid=navigation['grid'];resolution=navigation['resolution']
-            radius=int(math.ceil(.13/resolution));yy,xx=np.ogrid[-radius:radius+1,-radius:radius+1]
-            safe=(grid==0)&~ndimage.binary_dilation(grid==100,structure=xx*xx+yy*yy<=radius*radius)
-            safe &= ndimage.distance_transform_edt(grid==0)*resolution>=.11
+            safe=self.safe_map(navigation)
         target=None
         alignment_target=None
         # A small tracking offset can block every normal lookahead near a
@@ -350,7 +363,7 @@ class FrontierPlanner:
                 return
             self.goal = None
             self.arrived_at = self.arrived_since = None
-        if self.goal is not None and math.dist(pose[:2], self.goal) <= .12:
+        if self.goal is not None and movement_enabled and math.dist(pose[:2], self.goal) <= .12:
             if self.arrived_since is None:
                 self.arrived_since = now
             self.path = []
@@ -419,6 +432,12 @@ class FrontierPlanner:
 
         boundary = free & ndimage.binary_dilation(grid == -1)
         candidates = traversable & ndimage.binary_dilation(boundary, iterations=3)
+        if self.goal is None and not candidates.any() and obstacle_clearance[start[1],start[0]]>=.35:
+            # No frontier and no corner escape: a full graph traversal cannot
+            # produce a destination. Preserve the existing scan behavior.
+            self.path=[];self.frontiers=[];self.state='NO_REACHABLE_FRONTIER'
+            self.interest='No reachable unfamiliar destination; observing from here'
+            return
         distances = np.full(grid.shape, np.inf)
         sx, sy = map(int, start)
         distances[sy, sx] = 0.
@@ -1090,7 +1109,8 @@ class FloorSlam:
                 'map_revision':self.map_revision,'correction_pending':self.pending_correction is not None,
                 'capacity_reached':len(self.scans)>=20000 or len(self.keyframes)>=300 or not self.map.inside(self.map.cell(self.pose[:2])),
                 'last_good_stamp':self.last_good_stamp,'good_streak':self.good_streak,
-                'inliers': self.inliers, 'keyframes': len(self.keyframes), 'loop_closures': self.loop_closures,
+                'inliers': self.inliers, 'keyframes': len(self.keyframes), 'keyframes_remaining':max(0,300-len(self.keyframes)),
+                'loop_closures': self.loop_closures,
                 'observed_m2': float((grid >= 0).sum()*self.map.resolution**2),
                 'free_m2': float((grid == 0).sum()*self.map.resolution**2),
                 'frontiers': self.planner.frontiers, 'path': self.planner.path,
@@ -1172,7 +1192,8 @@ class SlamWorker(threading.Thread):
         self.planning=PlanningWorker();self.epoch=0;self.last_map_revision=self.engine.map_revision;self.processed=0;self.last_plan_request=-math.inf
         self.movement_enabled=False
         self.planning.planner=self.engine.planner;self.planning.epoch=0
-        self.initial_planner_memory=self.engine.memory_state(self.engine.planner)['planner']
+        self.initial_planner_memory={name:copy.deepcopy(getattr(self.engine.planner,name)) for name in
+            ('visits','goal_id','completed_goals','last_completed_goal','stalled_goals','last_stall_reason')}
         self.memory_writer=ThreadPoolExecutor(max_workers=1,thread_name_prefix='slam-memory') if self.memory_path else None
         self.memory_job=None;self.last_memory_save=-math.inf
         self.memory_save_requested=threading.Event()
@@ -1186,7 +1207,9 @@ class SlamWorker(threading.Thread):
             except Exception as exc:self.memory_status='Map save failed: '+str(exc)
         # Called by the tracking thread after its update, so the copied engine
         # and published planner history cannot be mutated during serialization.
+        started=time.monotonic()
         state=self.engine.memory_state(self.planning.snapshot() or self.initial_planner_memory)
+        with self.lock:self.latest['checkpoint_copy_ms']=(time.monotonic()-started)*1000
         self.memory_job=self.memory_writer.submit(write_memory,self.memory_path,state)
         self.last_memory_save=time.monotonic();self.memory_save_requested.clear()
         self.memory_status='Map checkpoint enabled: '+str(self.memory_path)

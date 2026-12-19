@@ -1,5 +1,6 @@
 # PlatformIO build artifacts
 .pio/
+esp32-*/backups/
 
 # Python
 __pycache__/
@@ -23,11 +24,24 @@ notebooks/.ipynb_checkpoints/
 **/.env.*.local
 
 # Logs, caches and generated artifacts
+kaggle_outputs/
+assets/voice_clips/*.wav
+kaggle_dataset/*.wav
+kaggle_dataset/scripts.json
 logs/
 *.log
 reports/
 benchmarks/*.json
 outputs/
+realtime_depth_app/robot_outputs/
+simulation/artifacts/
+simulation/room_reconstruction/validation/
+simulation/room_reconstruction/preview_3d.png
+simulation/room_reconstruction/build_report.json
+simulation/room_reconstruction/captured_room_gazebo.zip
+android-phone-camera/dist/
+cad/vbmd_robot/exports/
+cad/vbmd_robot/*.FCBak
 
 # Local model weights (too big for git)
 models/
@@ -42,6 +56,7 @@ models/
 
 # Local WiFi credentials (ESP32 firmware)
 esp32-cam-streamer/include/secrets.h
+esp32-robot-controller/include/secrets.h
 
 # Editor / local state
 .kilo/
@@ -61,3 +76,16 @@ simulation/ros2_ws/log/
 # Integrated Jerry local state and build logs
 log/
 simulation/artifacts/jerry/
+
+# Android intermediate output and local APK signing key
+android-phone-camera/build/
+
+esp32-robot-original/include/secrets.h
+esp32-robot-safety/include/secrets.h
+
+# Private phone sharing password and tunnel state
+phone_camera/.share/
+
+# Dedicated private camera stream URL (workspace url.txt is also accepted)
+phone_camera/stream_url.txt
+url.txt

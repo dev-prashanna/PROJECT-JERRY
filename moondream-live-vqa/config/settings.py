@@ -150,6 +150,7 @@ class CameraConfig:
     auto_reconnect: bool = True
     #: Upper bound of camera indices probed by :func:`discover_cameras`.
     probe_max_index: int = 6
+    max_frame_age_s: float = 1.0
 
     @property
     def resolution(self) -> tuple[int, int]:

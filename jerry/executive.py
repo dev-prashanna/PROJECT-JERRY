@@ -43,6 +43,8 @@ class Executive(Node):
         self.journal_future = None
         self.outage_since = None
         self.completed = {}
+        self.latest_motion = None
+        self.motion_received = -math.inf
         wall_timer(self,.1,self.tick)
 
     def nav_state(self,msg):
@@ -50,6 +52,7 @@ class Executive(Node):
 
     def motion_state(self,msg):
         with self.lock:
+            self.latest_motion, self.motion_received = msg, time.monotonic()
             if self.session and (msg.session_id != self.session or msg.epoch_id != self.epoch):
                 self.finish('FAILED','Simulation session/epoch changed')
                 self.generation += 1
@@ -133,7 +136,7 @@ class Executive(Node):
                 if not all(math.isfinite(v) and v>0 for v in limits):
                     raise ValueError('Mission budgets must be positive finite values')
                 if not self.nav or not self.nav.ready or self.nav.capacity_reached:
-                    raise ValueError('Localization/perception not ready')
+                    raise ValueError('Depth/rear perception not ready')
                 if not self.navigation.server_is_ready() or not self.memory.service_is_ready() or self.journal_pending:
                     raise ValueError('Navigation or durable memory not ready')
                 generation = self.generation
@@ -181,7 +184,7 @@ class Executive(Node):
                         handle.get_result_async().add_done_callback(lambda result:self.result(task_id,result))
                 future.add_done_callback(admitted)
                 res.accepted,res.task_id,res.status = True,task_id,'ADMITTED'
-                res.reason = 'Bounded exploration admitted; no destination arrival claimed'
+                res.reason = 'Time-bounded local depth exploration admitted; distance unmeasured'
                 res.generation = self.generation
         except Exception as exc:
             res.reason = str(exc)[:500]
@@ -220,27 +223,10 @@ class Executive(Node):
                     stamp = n.sensor_stamp.sec+n.sensor_stamp.nanosec*1e-9
                     if task['last_stamp'] is not None:
                         task['active'] += max(0.,min(.3,stamp-task['last_stamp']))
-                        if n.ready and n.map_revision == task['map_revision']:
-                            if n.phase in ('EXPLORE','BACK_AWAY'):
-                                task['distance_window'].append((n.x,n.y))
-                                if len(task['distance_window'])>10:task['distance_window'].pop(0)
-                                if task['distance_stamp'] is None or stamp-task['distance_stamp']>=.5:
-                                    from statistics import median
-                                    point=tuple(median(p[i] for p in task['distance_window']) for i in (0,1))
-                                    anchor=task['last_motion_pose']
-                                    if anchor is not None and math.dist(point,anchor)>=.02:
-                                        task['distance']+=math.dist(point,anchor)
-                                        task['last_motion_pose']=point
-                                    elif anchor is None:task['last_motion_pose']=point
-                                    task['distance_stamp']=stamp
-                            else:
-                                task['last_motion_pose']=None
-                                task['distance_window'].clear()
-                                task['distance_stamp']=None
+                    # No localization: travelled_m remains zero (unmeasured).
                     task['last_stamp'],task['last_pose'] = stamp,(n.x,n.y)
-                if (now-task['started']>=task['maximum_wall_s'] or task['active']>=task['maximum_active_s']
-                        or task['distance']>=task['maximum_distance_m']):
-                    self.finish('EXPIRED','Mission budget reached')
+                if (now-task['started']>=task['maximum_wall_s'] or task['active']>=task['maximum_active_s']):
+                    self.finish('EXPIRED','Time budget reached (distance is unmeasured)')
                     return
                 if self.renewal is None or self.renewal.done():
                     if self.renewal is not None and not self.renewal.result().accepted:
@@ -253,9 +239,13 @@ class Executive(Node):
                         self.binding = Binding(**{**self.binding.__dict__,'map_revision':n.map_revision})
                         task['map_revision'] = n.map_revision
                     self.renewal = self.motion.call_async(authority_request('RENEW',self.binding))
+                motion = getattr(self, 'latest_motion', None)
+                moving = bool(motion and now-getattr(self,'motion_received',-math.inf)<.3
+                              and motion.task_id==task['id'] and motion.session_id==self.session
+                              and motion.epoch_id==self.epoch and motion.motion_enabled)
                 self.pub.publish(TaskState(session_id=self.session,epoch_id=self.epoch,generation=self.generation,
                     task_id=task['id'],kind=task['kind'],status='RUNNING',reason='Bounded mission running',
-                    active_seconds=task['active'],travelled_m=task['distance']))
+                    active_seconds=task['active'],travelled_m=task['distance'],motion_enabled=moving))
             elif self.completed:
                 # Terminal state remains visible to late subscribers.
                 from copy import deepcopy

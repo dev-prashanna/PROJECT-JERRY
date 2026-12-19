@@ -14,11 +14,16 @@ import time
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--headless',action='store_true',help='Run Gazebo without its 3D window')
+    parser.add_argument('--server-headless',dest='headless',action='store_true',help=argparse.SUPPRESS)
+    parser.add_argument('--monitor',action='store_true',help='Compatibility: integrated startup is always disarmed')
+    parser.add_argument('--mode',choices=['explore'],default='explore')
     parser.add_argument('--no-console',action='store_true')
+    parser.add_argument('--dashboard',action='store_true',help='Open the depth avoidance dashboard using executive mission controls')
     parser.add_argument('--validate',action='store_true',help='Run live integration acceptance and exit')
     parser.add_argument('--no-speak',action='store_true')
     parser.add_argument('--offline',action='store_true',help='Compatibility flag; runtime planning is always external through Codex MCP')
-    parser.add_argument('--no-detection',action='store_true')
+    parser.add_argument('--no-detection',action='store_true',default=True)
+    parser.add_argument('--detection',dest='no_detection',action='store_false',help='Enable optional object detection')
     parser.add_argument('--duration',type=float,default=0.)
     parser.add_argument('--device',choices=['auto','cpu','cuda'],default='auto')
     parser.add_argument('--world',type=Path)
@@ -31,9 +36,10 @@ def main():
     run = root/'simulation/artifacts/jerry'/datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S.%fZ')
     run.mkdir(parents=True)
     os.environ['JERRY_RUN_DIR'] = str(run)
-    os.environ.setdefault('JERRY_MEMORY_DB',str(root/'simulation/artifacts/jerry/memory.sqlite3'))
+    journal_name='memory.sqlite3' if domain=='87' else 'memory-domain-'+domain+'.sqlite3'
+    os.environ.setdefault('JERRY_MEMORY_DB',str(root/'simulation/artifacts/jerry'/journal_name))
     (run/'manifest.json').write_text(json.dumps(dict(started=datetime.now(timezone.utc).isoformat(),domain=domain,
-        partition=os.environ.get('GZ_PARTITION'),profile='flat_floor_camera_sonar',arguments=vars(args)),default=str,indent=2))
+        partition=os.environ.get('GZ_PARTITION'),profile='depth_camera_only',arguments=vars(args)),default=str,indent=2))
     children = []
     logs = []
     def start(name,command,console=False):
@@ -57,6 +63,7 @@ def main():
             if component == 'navigation':
                 command += ['--device',args.device]
                 if args.no_detection:command.append('--no-detection')
+                if args.dashboard:command.append('--dashboard')
             if component == 'cognition':
                 if args.no_speak:command.append('--no-speak')
                 if args.offline:command.append('--offline')
@@ -64,13 +71,14 @@ def main():
         console = None
         if args.validate:
             validation=start('acceptance',[sys.executable,'simulation/tests/check_jerry.py'])
-        if not args.no_console and not args.validate:console=start('console',[sys.executable,'-m','jerry.console'],True)
+        if not args.no_console and not args.validate and not args.dashboard:console=start('console',[sys.executable,'-m','jerry.console'],True)
         print('Jerry simulation started disarmed. Run artifacts: '+str(run),flush=True)
-        print('Motion waits for valid localization, depth, ranges and an explicit mission.',flush=True)
+        print('Motion waits for fresh camera/depth and an explicit mission.',flush=True)
         end = time.monotonic()+args.duration if args.duration>0 else float('inf')
         while time.monotonic()<end:
             for name,child in children:
                 if child.poll() is not None:
+                    if args.dashboard and name=='navigation' and child.returncode==0:return 0
                     if child == console or (args.validate and name=='acceptance'):return child.returncode
                     raise RuntimeError(f'{name} exited ({child.returncode}); inspect {run/name}.log')
             time.sleep(.2)

@@ -28,7 +28,6 @@ class RobotBridge:
         from rclpy.executors import MultiThreadedExecutor
         from rclpy.qos import qos_profile_sensor_data
         from sensor_msgs.msg import Image
-        from nav_msgs.msg import OccupancyGrid
         from std_srvs.srv import Trigger,SetBool
         from jerry_interfaces.msg import TaskState,NavigationState
         from jerry_interfaces.srv import SubmitTask,Journal,Ask,Audio
@@ -45,7 +44,7 @@ class RobotBridge:
         self.evidence = {}
         self.evidence_images = {}
         for topic,kind,key in (('/jerry/tasks/state',TaskState,'task'),('/jerry/navigation/state',NavigationState,'navigation'),
-                               ('/jerry/motion/state',TaskState,'motion'),('/camera/image_raw',Image,'camera'),('/map',OccupancyGrid,'map')):
+                               ('/jerry/motion/state',TaskState,'motion'),('/camera/image_raw',Image,'camera')):
             self.node.create_subscription(kind,topic,lambda msg,k=key:self.receive(k,msg),qos_profile_sensor_data)
         self.clients = {
             'submit':self.node.create_client(SubmitTask,'/jerry/tasks/submit'),
@@ -90,8 +89,8 @@ class RobotBridge:
 
     def status(self):
         with self.lock:
-            result = {'backend':'gazebo','planner':'external_codex_mcp','ros_domain_id':os.environ.get('ROS_DOMAIN_ID','87'),
-                      'capabilities':['camera','map','bounded_exploration','stop','task_status','memory','speech','listen_once'],
+            result = {'backend':'gazebo','planner':'local_depth_avoidance','ros_domain_id':os.environ.get('ROS_DOMAIN_ID','87'),
+                      'capabilities':['camera','metric_depth_avoidance','bounded_exploration','stop','task_status','memory','speech','listen_once'],
                       'services':{key:client.service_is_ready() for key,client in self.clients.items()}}
             for key in ('task','navigation','motion'):
                 msg,received = self.latest.get(key,(None,-math.inf))
@@ -152,18 +151,7 @@ class RobotBridge:
         return meta,image.tobytes()
 
     def map_image(self):
-        import cv2
-        import numpy as np
-        msg = self.fresh('map',2.)
-        values = np.asarray(msg.data).reshape(msg.info.height,msg.info.width)
-        image = np.full(values.shape,127,np.uint8)
-        image[values==0]=245
-        image[values>=65]=20
-        ok,encoded=cv2.imencode('.png',np.flipud(image))
-        if not ok:raise RuntimeError('Map encoding failed')
-        return dict(frame_id=msg.header.frame_id,capture_sim_s=msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9,
-                    resolution_m=msg.info.resolution,origin=message_dict(msg.info.origin),
-                    purpose='Visualization only; control uses authoritative navigation snapshots'),encoded.tobytes()
+        raise RuntimeError('Mapping is removed from this depth-only profile')
 
     def persist_evidence(self,evidence_id):
         meta = self.evidence.get(evidence_id)

@@ -1,0 +1,8 @@
+[mcp_servers.vbmd_http_robot]
+command = "/bin/bash"
+args = ["/home/prashanna/Documents/PROJECT VBMD/run_robot_http_mcp.sh"]
+startup_timeout_sec = 20
+tool_timeout_sec = 35
+
+[mcp_servers.vbmd_http_robot.env]
+VBMD_ROBOT_URL = "http://192.168.1.89"

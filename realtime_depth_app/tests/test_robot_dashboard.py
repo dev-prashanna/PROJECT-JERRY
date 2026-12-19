@@ -10,7 +10,6 @@ from PySide6 import QtWidgets
 from robot_live import RobotNode
 from robot_window import RobotWindow
 from realtime_depth_app.src.robot_avoidance import Decision
-from realtime_depth_app.src.robot_attitude import AttitudeFilter
 from realtime_depth_app.src.robot_slam import FloorSlam
 from robot_map_view import occupancy_path,scene_point,frontier_markers
 from realtime_depth_app.src.robot_detection import ObjectBox,ObjectPrediction
@@ -47,12 +46,10 @@ def test_stop_cancels_in_flight_start_and_start_is_idempotent():
 @pytest.fixture
 def dashboard(tmp_path):
     app=QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
-    snapshot=FloorSlam().snapshot()
-    snapshot.update(age_s=0.,ready=False,revision=1,plan_age_s=0.)
+    snapshot={}
     calls=[]
     node=SimpleNamespace(start_requested=False,arming=False,active=False,clock_received=0.,
-        world_control_status='',mode='explore',slam=SimpleNamespace(snapshot=lambda:dict(snapshot)),
-        navigation_snapshot=lambda:(AttitudeFilter().snapshot(),{},'explore'),
+        world_control_status='',mode='explore',
         snapshot=lambda:(None,None,{},Decision(0.,0.,'MONITOR','Stopped'),False),
         set_mode=lambda mode:calls.append(('mode',mode)),set_sim_paused=lambda paused:None)
     def arm(enabled,*args):
@@ -74,14 +71,13 @@ def test_start_stays_clickable_while_sensors_initialize_and_stop_always_works(da
     assert calls[-1]==('arm',False) and window.start.isEnabled()
 
 
-def test_map_view_updates_with_live_revision_even_when_tracking_is_lost(dashboard):
-    window,snapshot,_,_=dashboard
+def test_dashboard_has_only_rear_range_row_and_no_map_tab(dashboard):
+    window,_,_,_=dashboard
     window.refresh()
-    assert 'update #1' in window.map_status.text()
-    snapshot.update(revision=2,pose=[.1,.2,.3],tracking=False,status='TRACKING LOST')
-    window.refresh()
-    assert 'update #2' in window.map_status.text() and 'TRACKING LOST' in window.map_status.text()
-    assert window.status_table.item(7,1).text()=='+0.100 m'
+    assert window.range_table.rowCount()==1
+    assert [window.range_table.item(i,0).text() for i in range(1)]==['Rear']
+    assert all('SLAM' not in window.views.tabText(i) for i in range(window.views.count()))
+    assert not hasattr(window,'map_image')
 
 
 def test_saving_does_not_block_stop_button_or_gui_refresh(dashboard):

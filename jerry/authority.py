@@ -106,30 +106,11 @@ class AuthorityGate:
 
 
 def collision_gate(v, w, ranges, now, sim_time, *, max_age=.8):
-    """Conservative flat-lab bounds; ranges are (value, receipt, stamp, max_range)."""
+    """Final kinematic gate for depth-guided motion without range sensors."""
     if not all(math.isfinite(x) for x in (v, w, now, sim_time)):
         return 0., 0., 'Invalid control/clock value'
-    clearance = {}
-    for side in ('front', 'left', 'rear', 'right'):
-        if side not in ranges:
-            return 0., 0., f'{side} range missing'
-        value, receipt, stamp, maximum = ranges[side]
-        if (not all(math.isfinite(x) for x in (receipt, stamp, maximum)) or maximum <= 0
-                or not 0 <= now-receipt <= max_age or not -.1 <= sim_time-stamp <= .65
-                or math.isnan(value) or value == -math.inf or (math.isfinite(value) and not .02 <= value <= maximum)):
-            return 0., 0., f'{side} range invalid/stale'
-        clearance[side] = maximum if value == math.inf else value
-    # Includes the baseline observed delays and a provisional simulator braking margin.
-    front = .18 + max(v, 0.) * .8 + max(v, 0.)**2 / .4
-    rear = .12 + max(-v, 0.) * .8 + max(-v, 0.)**2 / .4
-    if min(clearance['left'], clearance['right']) < .10:
-        return 0., 0., 'Side clearance'
-    if v > 0 and clearance['front'] < front:
-        return 0., 0., 'Forward stopping clearance'
-    if v < 0 and clearance['rear'] < rear:
-        return 0., 0., 'Reverse stopping clearance'
-    if w and min(clearance.values()) < .18:
-        return 0., 0., 'Swept pivot clearance'
+    if v < 0:
+        return 0., 0., 'Reverse disabled without rear sensing'
     return v, w, 'Clear'
 
 

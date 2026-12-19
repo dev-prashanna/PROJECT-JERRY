@@ -1,0 +1,1183 @@
+<?xml version='1.0' encoding='utf-8'?>
+<sdf version="1.9">
+  <world name="captured_room">
+    <gravity>0 0 -9.81</gravity>
+    <magnetic_field>0 2.15e-5 -4.27e-5</magnetic_field>
+    <physics name="room_physics" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics" />
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands" />
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster" />
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu" />
+    <plugin filename="gz-sim-magnetometer-system" name="gz::sim::systems::Magnetometer">
+      <use_units_gauss>false</use_units_gauss>
+      <use_earth_frame_ned>false</use_earth_frame_ned>
+    </plugin>
+    <scene>
+      <ambient>.65 .65 .65 1</ambient>
+      <background>.17 .20 .25 1</background>
+      <shadows>true</shadows>
+    </scene>
+    <light name="ceiling_light" type="directional">
+      <pose>0 0 2.65 0 0 0</pose>
+      <direction>0 0 -1</direction>
+      <diffuse>0.75 0.75 0.75 1</diffuse>
+      <specular>.08 .08 .08 1</specular>
+      <cast_shadows>true</cast_shadows>
+    </light>
+    <light name="window_light" type="directional">
+      <pose>-1.6 -1.3 2.3 0 0 0</pose>
+      <direction>0.6 0.3 -0.5</direction>
+      <diffuse>0.45 0.45 0.45 1</diffuse>
+      <specular>.08 .08 .08 1</specular>
+      <cast_shadows>true</cast_shadows>
+    </light>
+    <include>
+      <uri>model://captured_room</uri>
+    </include>
+    <model name="vbmd">
+      <self_collide>false</self_collide>
+      <link name="base_link">
+        <pose>0.0 0.0 0.0 0 0 0.0</pose>
+        <inertial>
+          <pose>0 0 0.047 0 0 0</pose>
+          <mass>0.55</mass>
+          <inertia>
+            <ixx>0.0009</ixx>
+            <iyy>0.0013</iyy>
+            <izz>0.0017</izz>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <visual name="base_link_visual_0">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_00.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.67 0.83 0.86 0.48</ambient>
+            <diffuse>0.67 0.83 0.86 0.48</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.52</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_1">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_01.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.84 0.62 0.19 1.0</ambient>
+            <diffuse>0.84 0.62 0.19 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_2">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_02.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.7 0.75 0.79 1.0</ambient>
+            <diffuse>0.7 0.75 0.79 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_3">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_03.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.88 0.89 0.85 1.0</ambient>
+            <diffuse>0.88 0.89 0.85 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_4">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_04.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>1.0 0.69 0.035 1.0</ambient>
+            <diffuse>1.0 0.69 0.035 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_5">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_05.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.75 0.46 0.03 1.0</ambient>
+            <diffuse>0.75 0.46 0.03 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_6">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_06.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.025 0.032 0.041 1.0</ambient>
+            <diffuse>0.025 0.032 0.041 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_7">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_19.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.015 0.22 0.31 1.0</ambient>
+            <diffuse>0.015 0.22 0.31 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_8">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_20.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.15 0.85 0.2 1.0</ambient>
+            <diffuse>0.15 0.85 0.2 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_9">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_21.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.64 0.035 0.065 1.0</ambient>
+            <diffuse>0.64 0.035 0.065 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_10">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_22.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.025 0.27 0.51 1.0</ambient>
+            <diffuse>0.025 0.27 0.51 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_11">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_23.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.12 0.14 0.17 1.0</ambient>
+            <diffuse>0.12 0.14 0.17 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_12">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_40.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.77 0.025 0.04 1.0</ambient>
+            <diffuse>0.77 0.025 0.04 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_13">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_41.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.98 0.32 0.035 1.0</ambient>
+            <diffuse>0.98 0.32 0.035 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_14">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_42.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.95 0.77 0.03 1.0</ambient>
+            <diffuse>0.95 0.77 0.03 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_15">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_43.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.1 0.55 0.23 1.0</ambient>
+            <diffuse>0.1 0.55 0.23 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_16">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_44.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.03 0.4 0.72 1.0</ambient>
+            <diffuse>0.03 0.4 0.72 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_17">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_45.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.36 0.13 0.55 1.0</ambient>
+            <diffuse>0.36 0.13 0.55 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_18">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_46.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.65 0.65 0.64 1.0</ambient>
+            <diffuse>0.65 0.65 0.64 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_19">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_47.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.42 0.3 0.49 1.0</ambient>
+            <diffuse>0.42 0.3 0.49 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_20">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_48.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.9 0.33 0.05 1.0</ambient>
+            <diffuse>0.9 0.33 0.05 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_21">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_49.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.38 0.4 0.44 1.0</ambient>
+            <diffuse>0.38 0.4 0.44 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_22">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_50.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.0 0.49 0.51 1.0</ambient>
+            <diffuse>0.0 0.49 0.51 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_23">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_51.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.92 0.43 0.1 1.0</ambient>
+            <diffuse>0.92 0.43 0.1 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_24">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_62.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>1.0 0.5373 0.8745 1.0</ambient>
+            <diffuse>1.0 0.5373 0.8745 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_25">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_63.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.025 0.28 0.36 1.0</ambient>
+            <diffuse>0.025 0.28 0.36 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_26">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_64.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.025 0.25 0.52 1.0</ambient>
+            <diffuse>0.025 0.25 0.52 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_27">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_65.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.96 0.97 0.93 1.0</ambient>
+            <diffuse>0.96 0.97 0.93 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="base_link_visual_28">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/base_link_66.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.025 0.33 0.23 1.0</ambient>
+            <diffuse>0.025 0.33 0.23 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <collision name="base_link_collision_0">
+          <pose>0 0 0.0425 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.15 0.1 0.035</size>
+            </box>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>.35</mu>
+                <mu2>.35</mu2>
+              </ode>
+            </friction>
+          </surface>
+        </collision>
+        <collision name="base_link_collision_1">
+          <pose>-0.005 0 0.0875 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.135 0.09 0.045</size>
+            </box>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>.35</mu>
+                <mu2>.35</mu2>
+              </ode>
+            </friction>
+          </surface>
+        </collision>
+        <sensor name="mpu6050" type="imu">
+          <pose>0 -.020 .04955 0 0 0</pose>
+          <topic>/sim/imu_raw</topic>
+          <gz_frame_id>imu_link</gz_frame_id>
+          <always_on>true</always_on>
+          <update_rate>100</update_rate>
+          <imu>
+            <angular_velocity>
+              <x>
+                <noise type="gaussian">
+                  <mean>0</mean>
+                  <stddev>0.002</stddev>
+                </noise>
+              </x>
+              <y>
+                <noise type="gaussian">
+                  <mean>0</mean>
+                  <stddev>0.002</stddev>
+                </noise>
+              </y>
+              <z>
+                <noise type="gaussian">
+                  <mean>0</mean>
+                  <stddev>0.002</stddev>
+                </noise>
+              </z>
+            </angular_velocity>
+            <linear_acceleration>
+              <x>
+                <noise type="gaussian">
+                  <mean>0</mean>
+                  <stddev>0.03</stddev>
+                </noise>
+              </x>
+              <y>
+                <noise type="gaussian">
+                  <mean>0</mean>
+                  <stddev>0.03</stddev>
+                </noise>
+              </y>
+              <z>
+                <noise type="gaussian">
+                  <mean>0</mean>
+                  <stddev>0.03</stddev>
+                </noise>
+              </z>
+            </linear_acceleration>
+          </imu>
+        </sensor>
+        <sensor name="compass" type="magnetometer">
+          <pose>-.028 .043 .1345 0 0 0</pose>
+          <topic>/magnetometer/data_raw</topic>
+          <gz_frame_id>magnetometer_link</gz_frame_id>
+          <always_on>true</always_on>
+          <update_rate>20</update_rate>
+          <magnetometer>
+            <x>
+              <noise type="gaussian">
+                <mean>0</mean>
+                <stddev>1e-07</stddev>
+              </noise>
+            </x>
+            <y>
+              <noise type="gaussian">
+                <mean>0</mean>
+                <stddev>1e-07</stddev>
+              </noise>
+            </y>
+            <z>
+              <noise type="gaussian">
+                <mean>0</mean>
+                <stddev>1e-07</stddev>
+              </noise>
+            </z>
+          </magnetometer>
+        </sensor>
+      </link>
+      <link name="rear_left_wheel_link">
+        <pose>-0.055 0.068 0.03 0 0 0.0</pose>
+        <inertial>
+          <pose>0 0 0 0 0 0</pose>
+          <mass>0.04</mass>
+          <inertia>
+            <ixx>1.092e-05</ixx>
+            <iyy>1.8e-05</iyy>
+            <izz>1.092e-05</izz>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <visual name="rear_left_wheel_link_visual_0">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/rear_left_wheel_link_07.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.065 0.073 0.084 1.0</ambient>
+            <diffuse>0.065 0.073 0.084 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="rear_left_wheel_link_visual_1">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/rear_left_wheel_link_08.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.025 0.032 0.041 1.0</ambient>
+            <diffuse>0.025 0.032 0.041 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="rear_left_wheel_link_visual_2">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/rear_left_wheel_link_09.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>1.0 0.69 0.035 1.0</ambient>
+            <diffuse>1.0 0.69 0.035 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <collision name="rear_left_wheel_link_collision_0">
+          <pose>0 0 0 1.57079633 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.03</radius>
+              <length>0.024</length>
+            </cylinder>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>.35</mu>
+                <mu2>.35</mu2>
+              </ode>
+            </friction>
+          </surface>
+        </collision>
+      </link>
+      <joint name="rear_left_wheel_joint" type="revolute">
+        <parent>base_link</parent>
+        <child>rear_left_wheel_link</child>
+        <axis>
+          <xyz>0 1 0</xyz>
+          <limit>
+            <lower>-1e16</lower>
+            <upper>1e16</upper>
+            <effort>.1</effort>
+            <velocity>30</velocity>
+          </limit>
+          <dynamics>
+            <damping>.00005</damping>
+            <friction>.00005</friction>
+          </dynamics>
+        </axis>
+      </joint>
+      <link name="rear_right_wheel_link">
+        <pose>-0.055 -0.068 0.03 0 0 0.0</pose>
+        <inertial>
+          <pose>0 0 0 0 0 0</pose>
+          <mass>0.04</mass>
+          <inertia>
+            <ixx>1.092e-05</ixx>
+            <iyy>1.8e-05</iyy>
+            <izz>1.092e-05</izz>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <visual name="rear_right_wheel_link_visual_0">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/rear_right_wheel_link_10.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.065 0.073 0.084 1.0</ambient>
+            <diffuse>0.065 0.073 0.084 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="rear_right_wheel_link_visual_1">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/rear_right_wheel_link_11.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.025 0.032 0.041 1.0</ambient>
+            <diffuse>0.025 0.032 0.041 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="rear_right_wheel_link_visual_2">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/rear_right_wheel_link_12.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>1.0 0.69 0.035 1.0</ambient>
+            <diffuse>1.0 0.69 0.035 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <collision name="rear_right_wheel_link_collision_0">
+          <pose>0 0 0 1.57079633 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.03</radius>
+              <length>0.024</length>
+            </cylinder>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>.35</mu>
+                <mu2>.35</mu2>
+              </ode>
+            </friction>
+          </surface>
+        </collision>
+      </link>
+      <joint name="rear_right_wheel_joint" type="revolute">
+        <parent>base_link</parent>
+        <child>rear_right_wheel_link</child>
+        <axis>
+          <xyz>0 1 0</xyz>
+          <limit>
+            <lower>-1e16</lower>
+            <upper>1e16</upper>
+            <effort>.1</effort>
+            <velocity>30</velocity>
+          </limit>
+          <dynamics>
+            <damping>.00005</damping>
+            <friction>.00005</friction>
+          </dynamics>
+        </axis>
+      </joint>
+      <link name="front_left_wheel_link">
+        <pose>0.055 0.068 0.03 0 0 0.0</pose>
+        <inertial>
+          <pose>0 0 0 0 0 0</pose>
+          <mass>0.04</mass>
+          <inertia>
+            <ixx>1.092e-05</ixx>
+            <iyy>1.8e-05</iyy>
+            <izz>1.092e-05</izz>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <visual name="front_left_wheel_link_visual_0">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/front_left_wheel_link_13.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.065 0.073 0.084 1.0</ambient>
+            <diffuse>0.065 0.073 0.084 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="front_left_wheel_link_visual_1">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/front_left_wheel_link_14.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.025 0.032 0.041 1.0</ambient>
+            <diffuse>0.025 0.032 0.041 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="front_left_wheel_link_visual_2">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/front_left_wheel_link_15.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>1.0 0.69 0.035 1.0</ambient>
+            <diffuse>1.0 0.69 0.035 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <collision name="front_left_wheel_link_collision_0">
+          <pose>0 0 0 1.57079633 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.03</radius>
+              <length>0.024</length>
+            </cylinder>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>.35</mu>
+                <mu2>.35</mu2>
+              </ode>
+            </friction>
+          </surface>
+        </collision>
+      </link>
+      <joint name="front_left_wheel_joint" type="revolute">
+        <parent>base_link</parent>
+        <child>front_left_wheel_link</child>
+        <axis>
+          <xyz>0 1 0</xyz>
+          <limit>
+            <lower>-1e16</lower>
+            <upper>1e16</upper>
+            <effort>.1</effort>
+            <velocity>30</velocity>
+          </limit>
+          <dynamics>
+            <damping>.00005</damping>
+            <friction>.00005</friction>
+          </dynamics>
+        </axis>
+      </joint>
+      <link name="front_right_wheel_link">
+        <pose>0.055 -0.068 0.03 0 0 0.0</pose>
+        <inertial>
+          <pose>0 0 0 0 0 0</pose>
+          <mass>0.04</mass>
+          <inertia>
+            <ixx>1.092e-05</ixx>
+            <iyy>1.8e-05</iyy>
+            <izz>1.092e-05</izz>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <visual name="front_right_wheel_link_visual_0">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/front_right_wheel_link_16.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.065 0.073 0.084 1.0</ambient>
+            <diffuse>0.065 0.073 0.084 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="front_right_wheel_link_visual_1">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/front_right_wheel_link_17.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.025 0.032 0.041 1.0</ambient>
+            <diffuse>0.025 0.032 0.041 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="front_right_wheel_link_visual_2">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/front_right_wheel_link_18.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>1.0 0.69 0.035 1.0</ambient>
+            <diffuse>1.0 0.69 0.035 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <collision name="front_right_wheel_link_collision_0">
+          <pose>0 0 0 1.57079633 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.03</radius>
+              <length>0.024</length>
+            </cylinder>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>.35</mu>
+                <mu2>.35</mu2>
+              </ode>
+            </friction>
+          </surface>
+        </collision>
+      </link>
+      <joint name="front_right_wheel_joint" type="revolute">
+        <parent>base_link</parent>
+        <child>front_right_wheel_link</child>
+        <axis>
+          <xyz>0 1 0</xyz>
+          <limit>
+            <lower>-1e16</lower>
+            <upper>1e16</upper>
+            <effort>.1</effort>
+            <velocity>30</velocity>
+          </limit>
+          <dynamics>
+            <damping>.00005</damping>
+            <friction>.00005</friction>
+          </dynamics>
+        </axis>
+      </joint>
+      <link name="camera_link">
+        <pose>0.0757 0.0 0.07200000000000001 0 0 0.0</pose>
+        <inertial>
+          <pose>0 0 0 0 0 0</pose>
+          <mass>0.009</mass>
+          <inertia>
+            <ixx>2e-06</ixx>
+            <iyy>2e-06</iyy>
+            <izz>2e-06</izz>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <visual name="camera_link_visual_0">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/camera_link_34.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.025 0.12 0.13 1.0</ambient>
+            <diffuse>0.025 0.12 0.13 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="camera_link_visual_1">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/camera_link_35.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.7 0.75 0.79 1.0</ambient>
+            <diffuse>0.7 0.75 0.79 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="camera_link_visual_2">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/camera_link_36.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.025 0.032 0.041 1.0</ambient>
+            <diffuse>0.025 0.032 0.041 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="camera_link_visual_3">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/camera_link_37.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.08 0.12 0.2 1.0</ambient>
+            <diffuse>0.08 0.12 0.2 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="camera_link_visual_4">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/camera_link_38.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.35 0.47 0.66 1.0</ambient>
+            <diffuse>0.35 0.47 0.66 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <visual name="camera_link_visual_5">
+          <geometry>
+            <mesh>
+              <uri>/home/prashanna/Documents/PROJECT VBMD/simulation/ros2_ws/src/vbmd_description/meshes/camera_link_39.stl</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.88 0.89 0.85 1.0</ambient>
+            <diffuse>0.88 0.89 0.85 1.0</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+            <shininess>40</shininess>
+          </material>
+          <transparency>0.0</transparency>
+          <cast_shadows>true</cast_shadows>
+        </visual>
+        <collision name="camera_link_collision_0">
+          <pose>-0.009 0 0.006 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.012 0.027 0.04</size>
+            </box>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>.35</mu>
+                <mu2>.35</mu2>
+              </ode>
+            </friction>
+          </surface>
+        </collision>
+        <sensor name="esp32_cam" type="camera">
+          <topic>/camera/image_raw</topic>
+          <gz_frame_id>camera_optical_frame</gz_frame_id>
+          <always_on>true</always_on>
+          <update_rate>10</update_rate>
+          <camera>
+            <camera_info_topic>/camera/camera_info</camera_info_topic>
+            <horizontal_fov>1.2134961889052167</horizontal_fov>
+            <image>
+              <width>640</width>
+              <height>480</height>
+              <format>R8G8B8</format>
+            </image>
+            <clip>
+              <near>.003</near>
+              <far>8</far>
+            </clip>
+          </camera>
+        </sensor>
+        <sensor name="metric_depth_cam" type="depth_camera">
+          <topic>/camera/depth_metric</topic>
+          <gz_frame_id>camera_optical_frame</gz_frame_id>
+          <always_on>true</always_on>
+          <update_rate>10</update_rate>
+          <camera>
+            <horizontal_fov>1.2134961889052167</horizontal_fov>
+            <image>
+              <width>320</width>
+              <height>240</height>
+              <format>R_FLOAT32</format>
+            </image>
+            <clip>
+              <near>.05</near>
+              <far>5</far>
+            </clip>
+          </camera>
+        </sensor>
+      </link>
+      <joint name="camera_joint" type="fixed">
+        <parent>base_link</parent>
+        <child>camera_link</child>
+      </joint>
+      <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+        <left_joint>front_left_wheel_joint</left_joint>
+        <left_joint>rear_left_wheel_joint</left_joint>
+        <right_joint>front_right_wheel_joint</right_joint>
+        <right_joint>rear_right_wheel_joint</right_joint>
+        <wheel_separation>.136</wheel_separation>
+        <wheel_radius>.03</wheel_radius>
+        <topic>/model/vbmd/cmd_vel</topic>
+        <odom_topic>/sim/privileged/wheel_odometry</odom_topic>
+        <tf_topic>/sim/privileged/odom_tf</tf_topic>
+        <frame_id>odom</frame_id>
+        <child_frame_id>base_footprint</child_frame_id>
+        <odom_publish_frequency>20</odom_publish_frequency>
+        <max_linear_velocity>.22</max_linear_velocity>
+        <min_linear_velocity>-.22</min_linear_velocity>
+        <max_angular_velocity>2</max_angular_velocity>
+        <min_angular_velocity>-2</min_angular_velocity>
+        <max_linear_acceleration>.4</max_linear_acceleration>
+        <max_angular_acceleration>2</max_angular_acceleration>
+      </plugin>
+      <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+        <topic>/model/vbmd/joint_state</topic>
+        <joint_name>front_left_wheel_joint</joint_name>
+        <joint_name>rear_left_wheel_joint</joint_name>
+        <joint_name>front_right_wheel_joint</joint_name>
+        <joint_name>rear_right_wheel_joint</joint_name>
+      </plugin>
+      <pose>0.18 -0.35 0.008 0 0 1.570796</pose>
+    </model>
+    <gui fullscreen="false">
+      <plugin filename="MinimalScene" name="3D View">
+        <engine>ogre2</engine>
+        <scene>scene</scene>
+        <camera_pose>-0.05 -0.20 7 0 1.48 1.57</camera_pose>
+      </plugin>
+      <plugin filename="GzSceneManager" name="Scene Manager" />
+      <plugin filename="InteractiveViewControl" name="View Control" />
+      <plugin filename="EntityContextMenuPlugin" name="Context Menu" />
+      <plugin filename="WorldControl" name="World Control" />
+      <plugin filename="WorldStats" name="World Stats" />
+    </gui>
+  </world>
+</sdf>

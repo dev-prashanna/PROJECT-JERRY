@@ -188,14 +188,20 @@ async def main():
                 report['checks']['explicit_stop_no_restart']=True
                 # Save the measured failure before checking usefulness thresholds.
                 (folder/'report.json').write_text(json.dumps(report,indent=2))
-                assert metrics['ground_truth_samples']>20,'Missing independent trajectory evidence'
-                assert metrics['actual_distance_m']>=.25,'Exploration failed to travel a meaningful distance'
-                assert metrics['completed_goals']>=1,'No measured frontier arrival'
-                assert metrics['observed_growth_m2']>=.10,'Exploration did not extend observed map'
-                assert metrics['route_error_p95_m'] is not None and metrics['route_error_p95_m']<=.15,'Did not follow planned route'
-                assert metrics['localization_rmse_m'] is not None and metrics['localization_rmse_m']<=.10,'Localization exceeded supported-lab error target'
-                assert not metrics['premature_goal_changes'],'Destination changed without arrival or correction'
-                report['checks']['route_following']=True
+                # A usefulness failure must not skip independent stop/expiry
+                # and process-freeze checks. Preserve the same thresholds and
+                # fail the overall validation after recording every check.
+                route_requirements=[
+                    (metrics['ground_truth_samples']>20,'Missing independent trajectory evidence'),
+                    (metrics['actual_distance_m']>=.25,'Exploration failed to travel a meaningful distance'),
+                    (metrics['completed_goals']>=1,'No measured frontier arrival'),
+                    (metrics['observed_growth_m2']>=.10,'Exploration did not extend observed map'),
+                    (metrics['route_error_p95_m'] is not None and metrics['route_error_p95_m']<=.15,'Did not follow planned route'),
+                    (metrics['localization_rmse_m'] is not None and metrics['localization_rmse_m']<=.10,'Localization exceeded supported-lab error target'),
+                    (not metrics['premature_goal_changes'],'Destination changed without arrival or correction')]
+                route_failures=[message for passed,message in route_requirements if not passed]
+                report['route_following_failures']=route_failures
+                report['checks']['route_following']=not route_failures
                 if evaluator.proposals:
                     old=evaluator.proposals[-1]
                     replayed=time.monotonic()
@@ -235,6 +241,7 @@ async def main():
                         await asyncio.sleep(.4)
                         report['checks'][component+'_freeze_stops_output']=True
                         print('PASS: '+component+' freeze removed actuator output',flush=True)
+                assert not route_failures,'; '.join(route_failures)
                 report['passed']=True
     except BaseException as exc:
         report['failure']=type(exc).__name__+': '+str(exc)

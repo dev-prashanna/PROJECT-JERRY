@@ -110,6 +110,88 @@ _LIMITATION_PATTERNS = [
     r"\b(take a (photo|picture|selfie)|record (a )?video|upload (this|the) image)\b",
 ]
 
+# -- Full-duplex / dashboard controls (checked before visual + memory) ------
+
+_FLASHLIGHT = r"\b(torch|flash ?light|phone light)\b"
+
+#: "stop talking" / "be quiet" — player only, never cancels the task.
+_STOP_TALKING_PATTERNS = [
+    r"\b(stop|quit|cease)\s+(your\s+)?(talking|speaking|chatting|speech|voice|audio)\b",
+    r"\b(be quiet|shut up|keep quiet|silence)\b",
+    r"^\s*(shh+|shush|sssh+)\s*[.!?]*$",
+]
+
+_TORCH_OFF_PATTERNS = [
+    rf"\b(turn|switch|put|shut)?\s*off\b[^.?!]{{0,20}}{_FLASHLIGHT}",
+    rf"\b{_FLASHLIGHT}\b[^.?!]{{0,12}}\boff\b",
+    rf"\b(disab\w*|kill)\b[^.?!]{{0,20}}{_FLASHLIGHT}",
+]
+
+_TORCH_ON_PATTERNS = [
+    rf"\b(turn|switch|put)?\s*on\b[^.?!]{{0,20}}{_FLASHLIGHT}",
+    rf"\b{_FLASHLIGHT}\b[^.?!]{{0,12}}\bon\b",
+    rf"\b(enab\w*)\b[^.?!]{{0,20}}{_FLASHLIGHT}",
+]
+
+_SPEAKER_PHONE_PATTERNS = [
+    r"\b(play|send|route|output|switch|move|put)\b[^.?!]{0,40}\b(on |to |via |through )?(the )?(phone|mobile|android)\b",
+    r"\bphone (speaker|audio|output)\b",
+]
+
+_SPEAKER_COMPUTER_PATTERNS = [
+    r"\b(play|send|route|output|switch|move|put)\b[^.?!]{0,40}\b(on |to |via |through )?(the )?(computer|pc|laptop|desktop|laptop speakers)\b",
+    r"\b(computer|pc|laptop|desktop) (speaker|speakers|audio|output)\b",
+]
+
+_DUPLEX_OFF_PATTERNS = [
+    r"\b(turn|switch)\s+off\b[^.?!]{0,30}\b(duplex|microphone|mic|always[- ]on)\b",
+    r"\b(disab\w*|deactiv\w*|kill)\b[^.?!]{0,25}\b(duplex|microphone|mic|always[- ]on)\b",
+]
+
+_DUPLEX_ON_PATTERNS = [
+    r"\b(turn|switch)\s+on\b[^.?!]{0,30}\b(duplex|microphone|mic|always[- ]on)\b",
+    r"\b(enab\w*|activ\w*)\b[^.?!]{0,25}\b(duplex|microphone|mic|always[- ]on)\b",
+    r"\b(full[- ]duplex|always[- ]on (mode|listening))\b",
+]
+
+_DUPLEX_PAUSE_PATTERNS = [
+    r"\b(pause|stop|suspend)\b[^.?!]{0,25}\b(listening|the (microphone|mic|duplex|listener))\b",
+    r"\bstop listening\b",
+    r"\b(pause|stop) (the )?(always[- ]on|duplex)\b",
+]
+
+_DUPLEX_RESUME_PATTERNS = [
+    r"\b(resume|continue|restart|start|unpause)\b[^.?!]{0,25}\b(listening|the (microphone|mic|duplex|listener))\b",
+    r"\bstart listening\b",
+    r"\bresume (the )?(always[- ]on|duplex)\b",
+]
+
+_DUPLEX_STATUS_PATTERNS = [
+    r"\b(is|are) (the )?(duplex|microphone|mic)\b",
+    r"\bduplex (mode|status|on|off)\b",
+    r"\bare you listening\b",
+    r"\bwhat (mode|input mode) are you in\b",
+]
+
+_VIEW_PATTERNS = [
+    r"\b(show|display|turn on|enable|hide|turn off|disable|stop|start)\b[^.?!]{0,30}"
+    r"\b(depth( map| view)?|face (overlay|detection|view|boxes)|face boxes)\b",
+]
+
+_VIEW_OFF_WORDS = ("off", "hide", "disable", "stop", "hide the")
+
+#: Tools whose routes are pure local pattern matches — always trusted over
+#: the cloud router (they toggle hardware, views or the microphone).
+_LOCAL_CONTROL_TOOLS = frozenset(
+    {
+        "stop_audio",
+        "set_phone_torch",
+        "set_speaker_target",
+        "set_duplex_mode",
+        "set_camera_view",
+    }
+)
+
 # -- Multimodal Memory System (checked before visual patterns) ------------
 
 _LEARN_IDENTITY_PATTERNS = [
@@ -290,6 +372,15 @@ class DeterministicRouter:
             )
 
         # 1b. Multimodal memory operations.
+        if re.search(r"\b(where am i|where are (we|you)|my (gps|coordinates|current location)|your (gps|coordinates|current location)|gps (location|status)|phone location)\b", lowered):
+            return self._simple(Intent.SYSTEM_STATUS, "get_phone_location", {}, 0.98,
+                "phone location request")
+
+        # 1c. Dashboard / hardware / duplex controls.
+        controls = self._route_controls(lowered, text)
+        if controls is not None:
+            return controls
+
         memory = self._route_memory(lowered, text)
         if memory is not None:
             return memory
@@ -363,6 +454,116 @@ class DeterministicRouter:
             router=self.name,
             error="no confident deterministic route",
         )
+
+    def _route_controls(self, lowered: str, original: str) -> Optional[RouteDecision]:
+        """Dashboard / hardware / duplex commands; None when no pattern fits."""
+        # 1. Silence AURA — must beat every pause-listening pattern.
+        if _matches_any(lowered, _STOP_TALKING_PATTERNS):
+            return self._simple(
+                Intent.SYSTEM_STATUS, "stop_audio", {}, 0.97, "stop speech request"
+            )
+
+        # 2. Phone flashlight (questions fall through: no status tool for it).
+        if re.search(_FLASHLIGHT, lowered) and not re.match(
+            r"^(is|are|can|could|do|does|did|what|why|when)\b", lowered
+        ):
+            if _matches_any(lowered, _TORCH_OFF_PATTERNS):
+                return self._simple(
+                    Intent.SYSTEM_STATUS,
+                    "set_phone_torch",
+                    {"enabled": False},
+                    0.96,
+                    "flashlight off",
+                )
+            if _matches_any(lowered, _TORCH_ON_PATTERNS):
+                return self._simple(
+                    Intent.SYSTEM_STATUS,
+                    "set_phone_torch",
+                    {"enabled": True},
+                    0.96,
+                    "flashlight on",
+                )
+
+        # 3. Speaker output target (needs both an output word and a target).
+        wants_output = _matches_any(
+            lowered,
+            [r"\b(speaker|speakers|sound|audio|voice|output|play)\b"],
+        )
+        if wants_output:
+            if re.search(r"\b(phone|mobile|android)\b", lowered):
+                return self._simple(
+                    Intent.SYSTEM_STATUS,
+                    "set_speaker_target",
+                    {"target": "phone"},
+                    0.95,
+                    "speaker target: phone",
+                )
+            if re.search(r"\b(computer|pc|laptop|desktop)\b", lowered):
+                return self._simple(
+                    Intent.SYSTEM_STATUS,
+                    "set_speaker_target",
+                    {"target": "computer"},
+                    0.95,
+                    "speaker target: computer",
+                )
+
+        # 4. Always-on microphone (duplex) control.
+        if _matches_any(lowered, _DUPLEX_OFF_PATTERNS):
+            return self._simple(
+                Intent.SYSTEM_STATUS,
+                "set_duplex_mode",
+                {"mode": "off"},
+                0.96,
+                "disable always-on microphone",
+            )
+        if _matches_any(lowered, _DUPLEX_ON_PATTERNS):
+            return self._simple(
+                Intent.SYSTEM_STATUS,
+                "set_duplex_mode",
+                {"mode": "on"},
+                0.96,
+                "enable always-on microphone",
+            )
+        if _matches_any(lowered, _DUPLEX_PAUSE_PATTERNS):
+            return self._simple(
+                Intent.SYSTEM_STATUS,
+                "set_duplex_mode",
+                {"mode": "pause"},
+                0.96,
+                "pause always-on microphone",
+            )
+        if _matches_any(lowered, _DUPLEX_RESUME_PATTERNS):
+            return self._simple(
+                Intent.SYSTEM_STATUS,
+                "set_duplex_mode",
+                {"mode": "resume"},
+                0.96,
+                "resume always-on microphone",
+            )
+        if _matches_any(lowered, _DUPLEX_STATUS_PATTERNS):
+            return self._simple(
+                Intent.SYSTEM_STATUS,
+                "set_duplex_mode",
+                {"mode": "status"},
+                0.94,
+                "duplex status request",
+            )
+
+        # 5. Depth map / face overlay view toggles.
+        view = _matches_any(lowered, _VIEW_PATTERNS)
+        if view is not None:
+            matched = view.group(0).lower()
+            enabled = not any(word in matched for word in _VIEW_OFF_WORDS)
+            target = "faces" if "face" in matched else "depth"
+            return self._simple(
+                Intent.CAMERA_CONTROL,
+                "set_camera_view",
+                {"view": target, "enabled": enabled},
+                0.95,
+                "camera view toggle",
+            )
+
+        return None
 
     def _route_memory(self, lowered: str, original: str) -> Optional[RouteDecision]:
         """High-precision memory routing; None when no pattern matches."""
@@ -631,6 +832,12 @@ class IntentRouter:
                 # Offline with no confident local route: assume general.
                 det.plan = RoutePlan.model_validate({**FALLBACK_GENERAL, "confidence": 0.4})
                 det.error = None
+            return det
+
+        if not det.error and det.plan.tool in _LOCAL_CONTROL_TOOLS:
+            # High-precision pattern matches (duplex, torch, speaker, views…)
+            # win over the cloud router: a wrong route here would toggle real
+            # hardware or the microphone, and the patterns are unambiguous.
             return det
 
         if self.mode == "auto" and not det.error and det.plan.confidence >= self.threshold:

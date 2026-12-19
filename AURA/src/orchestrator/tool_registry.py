@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field, ValidationError
 from src.orchestrator.schemas import ToolResult
 from src.utils.exceptions import InvalidToolCallError
 from src.utils.logger import get_logger
+from src.utils.cancellation import CURRENT_OPERATION, Operation, OperationCancelled, checkpoint, operation_scope
 
 log = get_logger("tools")
 
@@ -78,6 +79,7 @@ class ToolRegistry:
     def __init__(self) -> None:
         self._tools: dict[str, Tool] = {}
         self._lock = threading.RLock()
+        self._slots = threading.BoundedSemaphore(4)
 
     # -- registration ---------------------------------------------------
     def register(self, tool: Tool) -> None:
@@ -162,31 +164,51 @@ class ToolRegistry:
 
         started = time.perf_counter()
         timeout = tool.timeout_s or default_timeout_s
+        checkpoint()
+        if not self._slots.acquire(blocking=False):
+            return ToolResult.failure(name, 'Tool worker capacity reached; pending handlers must finish')
+        operation = Operation(deadline=time.monotonic()+timeout, parent=CURRENT_OPERATION.get())
         result_holder: dict[str, Any] = {}
         error_holder: dict[str, Any] = {}
         done = threading.Event()
 
         def runner() -> None:
             try:
-                result_holder["value"] = tool.handler(**args.model_dump())
+                with operation_scope(operation):
+                    checkpoint()
+                    result_holder["value"] = tool.handler(**args.model_dump())
+                    checkpoint()
             except BaseException as exc:  # noqa: BLE001
                 error_holder["error"] = exc
             finally:
+                self._slots.release()
                 done.set()
 
         thread = threading.Thread(target=runner, name=f"tool:{name}", daemon=True)
         thread.start()
-        finished = done.wait(timeout)
+        deadline = time.monotonic()+timeout
+        while not done.wait(min(.02,max(0.,deadline-time.monotonic()))):
+            try:operation.check()
+            except Exception:break
+        finished = done.is_set()
         elapsed = time.perf_counter() - started
 
         if not finished:
+            operation.cancel()
             log.error("tool %s exceeded %.1fs timeout", name, timeout)
-            return ToolResult.failure(name, f"tool '{name}' timed out after {timeout:.0f}s")
+            result = ToolResult.failure(name, f"tool '{name}' cancelled or timed out after {timeout:.2f}s")
+            result.payload = {'side_effect_status': 'UNKNOWN', 'handler_terminated': False,
+                              'guarded_commits_revoked': True}
+            return result
 
         if "error" in error_holder:
             exc = error_holder["error"]
             log.warning("tool %s failed: %s", name, exc)
-            return ToolResult.failure(name, str(exc))
+            result=ToolResult.failure(name,str(exc))
+            if isinstance(exc,OperationCancelled):
+                result.payload={'side_effect_status':'UNKNOWN','handler_terminated':True,
+                                'guarded_commits_revoked':True}
+            return result
 
         result = result_holder.get("value")
         if not isinstance(result, ToolResult):

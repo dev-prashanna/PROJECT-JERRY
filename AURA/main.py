@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AURA — hybrid multimodal voice intelligence system for robotics.
+"""JERRY — hybrid multimodal voice intelligence system for robotics.
 
 Launch commands
 ---------------
@@ -40,14 +40,17 @@ def build_parser() -> argparse.ArgumentParser:
     from config.settings import APP_ROOT as _root
 
     ap = argparse.ArgumentParser(
-        prog="aura",
-        description="AURA: listen → interpret → observe → reason → speak",
+        prog="jerry",
+        description="JERRY: listen → interpret → observe → reason → speak",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
     )
     ap.add_argument("--text", default="", help="process one text command and exit")
     ap.add_argument("--cli", action="store_true", help="interactive terminal front-end")
     ap.add_argument("--gui", action="store_true", help="launch the PySide6 dashboard")
+    ap.add_argument("--phone-camera", action="store_true", help="use the phone stream from project url.txt for vision and depth")
+    ap.add_argument("--camera-url", default="", help="phone viewer or MJPEG URL (implies --phone-camera)")
+    ap.add_argument("--camera-url-file", default="", help="phone URL file (implies --phone-camera)")
     ap.add_argument("--demo", action="store_true", help="run the scripted acceptance demo")
     ap.add_argument("--no-speak", action="store_true", help="do not synthesise/play speech")
     ap.add_argument("--no-listen", action="store_true", help="skip microphone usage")
@@ -65,6 +68,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 def apply_overrides(args: argparse.Namespace):
     overrides = {}
+    if args.phone_camera or args.camera_url or args.camera_url_file:
+        overrides["camera.source"] = "phone"
+    if args.camera_url:
+        overrides["camera.url"] = args.camera_url
+    if args.camera_url_file:
+        overrides["camera.url_file"] = args.camera_url_file
+        if not args.camera_url:
+            overrides["camera.url"] = ""
     if args.offline:
         overrides["orchestrator.offline"] = True
     if args.router:
@@ -115,7 +126,7 @@ def run_cli(settings, speak: bool = True, listen: bool = True) -> int:
     from src.utils.logger import setup_logging
 
     setup_logging(settings.log_level)
-    print("AURA terminal front-end — type a command, or press Enter on an empty line to talk.")
+    print("JERRY terminal front-end — type a command, or press Enter on an empty line to talk.")
     print("Commands: /status  /state  /stop  /clear  /mic <seconds>  /quit")
     agent = build_agent(
         settings,
@@ -130,7 +141,7 @@ def run_cli(settings, speak: bool = True, listen: bool = True) -> int:
     try:
         while True:
             try:
-                line = input("\naura> ")
+                line = input("\njerry> ")
             except EOFError:
                 break
             cmd = line.strip()
@@ -202,7 +213,7 @@ def run_demo(settings, speak: bool = True, listen: bool = True) -> int:
 
     setup_logging(settings.log_level)
     print("=" * 70)
-    print("AURA ACCEPTANCE DEMO")
+    print("JERRY ACCEPTANCE DEMO")
     print("=" * 70)
 
     agent = build_agent(
@@ -302,7 +313,7 @@ def _print_turn(agent, record, verbose: bool = True) -> None:
     for t in record.tool_results:
         if t.tool != "analyze_camera":
             print(f"  TOOL  : {t.tool} ok={t.ok} {t.error or t.text[:60]}")
-    print(f"  AURA  : {record.response}")
+    print(f"  JERRY : {record.response}")
     if record.error:
         print(f"  NOTE  : {record.error}")
 
@@ -310,7 +321,7 @@ def _print_turn(agent, record, verbose: bool = True) -> None:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.version:
-        print("AURA 1.0.0")
+        print("JERRY 1.0.0")
         return 0
 
     settings = apply_overrides(args)

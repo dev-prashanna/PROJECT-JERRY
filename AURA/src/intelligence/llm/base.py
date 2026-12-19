@@ -4,6 +4,7 @@ Every chat backend AURA can use (Groq, OpenAI, Claude, Kimi, DeepSeek,
 MiMo, any OpenAI-compatible server) implements :class:`BaseLLMClient`:
 
 * ``chat(messages, **kw) -> LLMResult``
+* ``stream_chat(messages, **kw) -> Iterator[str]``
 * ``chat_json(messages, **kw) -> (parsed, LLMResult)``
 * ``ping() -> bool``
 * ``offline: bool``   – True when no usable API key is configured
@@ -20,7 +21,7 @@ import json
 import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any, Optional, Sequence
+from typing import Any, Iterator, Optional, Sequence
 
 from src.utils.exceptions import (
     AURAError,
@@ -96,7 +97,12 @@ def classify_provider_error(exc: BaseException, provider: str = "LLM") -> AURAEr
 
 
 class BaseLLMClient(ABC):
-    """Common interface every chat provider must implement."""
+    """Common interface every chat provider must implement.
+
+    ``stream_chat`` has a working default for every provider (one blocking
+    call, one chunk); providers that speak SSE override it so the first
+    sentence can be spoken while the rest of the reply is still generating.
+    """
 
     #: registry name, e.g. ``"groq"`` or ``"openai"``.
     provider: str = "llm"
@@ -116,6 +122,34 @@ class BaseLLMClient(ABC):
         budget_s: Optional[float] = None,
     ) -> LLMResult:
         """One chat completion with bounded retries + model fallback."""
+
+    def stream_chat(
+        self,
+        messages: Sequence[dict[str, Any]],
+        *,
+        model: Optional[str] = None,
+        temperature: Optional[float] = None,
+        max_tokens: Optional[int] = None,
+        metrics: Optional[RequestMetrics] = None,
+        budget_s: Optional[float] = None,
+    ) -> Iterator[str]:
+        """Yield the reply incrementally (token/delta chunks).
+
+        The default implementation performs one blocking :meth:`chat` call
+        and yields its text as a single chunk — correct everywhere, just
+        without incremental latency.  Providers with SSE support override
+        this.
+        """
+        result = self.chat(
+            messages,
+            model=model,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            metrics=metrics,
+            budget_s=budget_s,
+        )
+        if result.text:
+            yield result.text
 
     def chat_json(self, messages: Sequence[dict[str, Any]], **kwargs: Any) -> tuple[Any, LLMResult]:
         """Chat and parse the reply as JSON."""
@@ -157,3 +191,15 @@ def build_model_chain(primary: str, fallback: str, default: str = "") -> list[st
         if m and m not in chain:
             chain.append(m)
     return chain
+
+
+def iter_stream_chunks(stream: Any) -> Iterator[str]:
+    """Pull ``delta.content`` text out of an OpenAI/Groq SSE chunk stream."""
+    for chunk in stream:
+        choices = getattr(chunk, "choices", None) or ()
+        if not choices:
+            continue  # usage-only trailing chunk
+        delta = getattr(choices[0], "delta", None)
+        text = getattr(delta, "content", None) if delta is not None else None
+        if text:
+            yield text

@@ -15,20 +15,21 @@ from pathlib import Path
 import numpy as np
 
 APP_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(APP_ROOT))
+sys.path.insert(0, str(APP_ROOT.parent))
 
-from src.calibration import (  # noqa: E402
+from realtime_depth_app.src.calibration import (  # noqa: E402
     CalibrationError,
     Sample,
     fit_profile,
     load_samples,
+    load_profile,
     save_profile,
     save_samples,
 )
-from src.camera import CameraSource  # noqa: E402
-from src.config import ConfigError, load_config  # noqa: E402
-from src.depth_engine import DepthEngine  # noqa: E402
-from src.distance_estimator import sample_region  # noqa: E402
+from realtime_depth_app.src.camera import CameraSource  # noqa: E402
+from realtime_depth_app.src.config import ConfigError, load_config  # noqa: E402
+from realtime_depth_app.src.depth_engine import DepthEngine  # noqa: E402
+from realtime_depth_app.src.distance_estimator import sample_region  # noqa: E402
 
 
 def parse_args() -> argparse.Namespace:
@@ -113,7 +114,7 @@ def report(profile) -> None:
 
 def run_check(cfg, args) -> int:
     """Measure reference distances with the fitted profile and report absolute errors."""
-    from src.geometry import CameraIntrinsics  # noqa: F401  (import guard for future use)
+    from realtime_depth_app.src.geometry import CameraIntrinsics  # noqa: F401  (import guard for future use)
 
     profile_path = cfg.resolve(args.out or cfg.calibration.profile)
     try:
@@ -128,7 +129,8 @@ def run_check(cfg, args) -> int:
     rows = []
     try:
         for distance in distances:
-            input(f"> place target at {distance:.2f} m, ENTER to measure (s skip): ").strip()
+            if input(f"> place target at {distance:.2f} m, ENTER to measure (s skip): ").strip().lower()=='s':
+                continue
             values = []
             for _ in range(args.samples):
                 frame = None

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<mujoco model="VBMD camera and four sonar robot">
+<mujoco model="VBMD camera robot">
   <compiler angle="radian" meshdir="../meshes" inertiafromgeom="false" autolimits="true" />
   <option timestep=".002" gravity="0 0 -9.81" integrator="implicitfast" cone="elliptic" iterations="60" />
   <visual>
@@ -96,26 +96,6 @@
     <material name="front_right_wheel_link_17_mat" rgba="0.025 0.032 0.041 1" specular=".25" shininess=".15" reflectance="0" />
     <mesh name="front_right_wheel_link_18" file="front_right_wheel_link_18.stl" />
     <material name="front_right_wheel_link_18_mat" rgba="1 0.69 0.035 1" specular=".25" shininess=".15" reflectance="0" />
-    <mesh name="front_ultrasonic_link_24" file="front_ultrasonic_link_24.stl" />
-    <material name="front_ultrasonic_link_24_mat" rgba="0.025 0.27 0.51 1" specular=".25" shininess=".15" reflectance="0" />
-    <mesh name="front_ultrasonic_link_25" file="front_ultrasonic_link_25.stl" />
-    <material name="front_ultrasonic_link_25_mat" rgba="0.7 0.75 0.79 1" specular=".65" shininess=".5" reflectance=".08" />
-    <mesh name="front_ultrasonic_link_26" file="front_ultrasonic_link_26.stl" />
-    <material name="front_ultrasonic_link_26_mat" rgba="0.025 0.032 0.041 1" specular=".25" shininess=".15" reflectance="0" />
-    <mesh name="front_ultrasonic_link_27" file="front_ultrasonic_link_27.stl" />
-    <material name="front_ultrasonic_link_27_mat" rgba="0.3 0.34 0.36 1" specular=".25" shininess=".15" reflectance="0" />
-    <mesh name="front_ultrasonic_link_28" file="front_ultrasonic_link_28.stl" />
-    <material name="front_ultrasonic_link_28_mat" rgba="0.84 0.62 0.19 1" specular=".25" shininess=".15" reflectance="0" />
-    <mesh name="rear_ultrasonic_link_29" file="rear_ultrasonic_link_29.stl" />
-    <material name="rear_ultrasonic_link_29_mat" rgba="0.025 0.27 0.51 1" specular=".25" shininess=".15" reflectance="0" />
-    <mesh name="rear_ultrasonic_link_30" file="rear_ultrasonic_link_30.stl" />
-    <material name="rear_ultrasonic_link_30_mat" rgba="0.7 0.75 0.79 1" specular=".65" shininess=".5" reflectance=".08" />
-    <mesh name="rear_ultrasonic_link_31" file="rear_ultrasonic_link_31.stl" />
-    <material name="rear_ultrasonic_link_31_mat" rgba="0.025 0.032 0.041 1" specular=".25" shininess=".15" reflectance="0" />
-    <mesh name="rear_ultrasonic_link_32" file="rear_ultrasonic_link_32.stl" />
-    <material name="rear_ultrasonic_link_32_mat" rgba="0.3 0.34 0.36 1" specular=".25" shininess=".15" reflectance="0" />
-    <mesh name="rear_ultrasonic_link_33" file="rear_ultrasonic_link_33.stl" />
-    <material name="rear_ultrasonic_link_33_mat" rgba="0.84 0.62 0.19 1" specular=".25" shininess=".15" reflectance="0" />
     <mesh name="camera_link_34" file="camera_link_34.stl" />
     <material name="camera_link_34_mat" rgba="0.025 0.12 0.13 1" specular=".25" shininess=".15" reflectance="0" />
     <mesh name="camera_link_35" file="camera_link_35.stl" />
@@ -128,26 +108,6 @@
     <material name="camera_link_38_mat" rgba="0.35 0.47 0.66 1" specular=".25" shininess=".15" reflectance="0" />
     <mesh name="camera_link_39" file="camera_link_39.stl" />
     <material name="camera_link_39_mat" rgba="0.88 0.89 0.85 1" specular=".25" shininess=".15" reflectance="0" />
-    <mesh name="left_ultrasonic_link_52" file="left_ultrasonic_link_52.stl" />
-    <material name="left_ultrasonic_link_52_mat" rgba="0.025 0.27 0.51 1" specular=".25" shininess=".15" reflectance="0" />
-    <mesh name="left_ultrasonic_link_53" file="left_ultrasonic_link_53.stl" />
-    <material name="left_ultrasonic_link_53_mat" rgba="0.7 0.75 0.79 1" specular=".65" shininess=".5" reflectance=".08" />
-    <mesh name="left_ultrasonic_link_54" file="left_ultrasonic_link_54.stl" />
-    <material name="left_ultrasonic_link_54_mat" rgba="0.025 0.032 0.041 1" specular=".25" shininess=".15" reflectance="0" />
-    <mesh name="left_ultrasonic_link_55" file="left_ultrasonic_link_55.stl" />
-    <material name="left_ultrasonic_link_55_mat" rgba="0.3 0.34 0.36 1" specular=".25" shininess=".15" reflectance="0" />
-    <mesh name="left_ultrasonic_link_56" file="left_ultrasonic_link_56.stl" />
-    <material name="left_ultrasonic_link_56_mat" rgba="0.84 0.62 0.19 1" specular=".25" shininess=".15" reflectance="0" />
-    <mesh name="right_ultrasonic_link_57" file="right_ultrasonic_link_57.stl" />
-    <material name="right_ultrasonic_link_57_mat" rgba="0.025 0.27 0.51 1" specular=".25" shininess=".15" reflectance="0" />
-    <mesh name="right_ultrasonic_link_58" file="right_ultrasonic_link_58.stl" />
-    <material name="right_ultrasonic_link_58_mat" rgba="0.7 0.75 0.79 1" specular=".65" shininess=".5" reflectance=".08" />
-    <mesh name="right_ultrasonic_link_59" file="right_ultrasonic_link_59.stl" />
-    <material name="right_ultrasonic_link_59_mat" rgba="0.025 0.032 0.041 1" specular=".25" shininess=".15" reflectance="0" />
-    <mesh name="right_ultrasonic_link_60" file="right_ultrasonic_link_60.stl" />
-    <material name="right_ultrasonic_link_60_mat" rgba="0.3 0.34 0.36 1" specular=".25" shininess=".15" reflectance="0" />
-    <mesh name="right_ultrasonic_link_61" file="right_ultrasonic_link_61.stl" />
-    <material name="right_ultrasonic_link_61_mat" rgba="0.84 0.62 0.19 1" specular=".25" shininess=".15" reflectance="0" />
   </asset>
   <worldbody>
     <light name="key" pos="0 -1 3" dir="0 .2 -1" diffuse=".85 .85 .85" castshadow="true" />
@@ -287,26 +247,6 @@
         <geom name="front_right_wheel_link_17_visual" type="mesh" mesh="front_right_wheel_link_17" material="front_right_wheel_link_17_mat" contype="0" conaffinity="0" group="2" density="0" />
         <geom name="front_right_wheel_link_18_visual" type="mesh" mesh="front_right_wheel_link_18" material="front_right_wheel_link_18_mat" contype="0" conaffinity="0" group="2" density="0" />
       </body>
-      <body name="front_ultrasonic_link" pos="0.072 0 0.051" euler="0 0 0">
-        <inertial pos="0 0 0" mass=".009" diaginertia="2e-6 2e-6 2e-6" />
-        <geom name="front_ultrasonic_link_collision" type="box" size=".008 .0225 .010" pos="-.003 0 0" group="3" rgba=".3 .3 .3 .1" />
-        <site name="front_ultrasonic_site" pos=".0126 0 0" size=".001" rgba=".1 .7 .9 1" group="4" />
-        <geom name="front_ultrasonic_link_24_visual" type="mesh" mesh="front_ultrasonic_link_24" material="front_ultrasonic_link_24_mat" contype="0" conaffinity="0" group="2" density="0" />
-        <geom name="front_ultrasonic_link_25_visual" type="mesh" mesh="front_ultrasonic_link_25" material="front_ultrasonic_link_25_mat" contype="0" conaffinity="0" group="2" density="0" />
-        <geom name="front_ultrasonic_link_26_visual" type="mesh" mesh="front_ultrasonic_link_26" material="front_ultrasonic_link_26_mat" contype="0" conaffinity="0" group="2" density="0" />
-        <geom name="front_ultrasonic_link_27_visual" type="mesh" mesh="front_ultrasonic_link_27" material="front_ultrasonic_link_27_mat" contype="0" conaffinity="0" group="2" density="0" />
-        <geom name="front_ultrasonic_link_28_visual" type="mesh" mesh="front_ultrasonic_link_28" material="front_ultrasonic_link_28_mat" contype="0" conaffinity="0" group="2" density="0" />
-      </body>
-      <body name="rear_ultrasonic_link" pos="-0.072 0 0.051" euler="0 0 3.14159265">
-        <inertial pos="0 0 0" mass=".009" diaginertia="2e-6 2e-6 2e-6" />
-        <geom name="rear_ultrasonic_link_collision" type="box" size=".008 .0225 .010" pos="-.003 0 0" group="3" rgba=".3 .3 .3 .1" />
-        <site name="rear_ultrasonic_site" pos=".0126 0 0" size=".001" rgba=".1 .7 .9 1" group="4" />
-        <geom name="rear_ultrasonic_link_29_visual" type="mesh" mesh="rear_ultrasonic_link_29" material="rear_ultrasonic_link_29_mat" contype="0" conaffinity="0" group="2" density="0" />
-        <geom name="rear_ultrasonic_link_30_visual" type="mesh" mesh="rear_ultrasonic_link_30" material="rear_ultrasonic_link_30_mat" contype="0" conaffinity="0" group="2" density="0" />
-        <geom name="rear_ultrasonic_link_31_visual" type="mesh" mesh="rear_ultrasonic_link_31" material="rear_ultrasonic_link_31_mat" contype="0" conaffinity="0" group="2" density="0" />
-        <geom name="rear_ultrasonic_link_32_visual" type="mesh" mesh="rear_ultrasonic_link_32" material="rear_ultrasonic_link_32_mat" contype="0" conaffinity="0" group="2" density="0" />
-        <geom name="rear_ultrasonic_link_33_visual" type="mesh" mesh="rear_ultrasonic_link_33" material="rear_ultrasonic_link_33_mat" contype="0" conaffinity="0" group="2" density="0" />
-      </body>
       <body name="camera_link" pos="0.0757 0 0.072" euler="0 0 0">
         <inertial pos="0 0 0" mass=".009" diaginertia="2e-6 2e-6 2e-6" />
         <geom name="camera_link_collision" type="box" size=".006 .0135 .02" pos="-.009 0 .006" group="3" rgba=".3 .3 .3 .1" />
@@ -317,26 +257,6 @@
         <geom name="camera_link_37_visual" type="mesh" mesh="camera_link_37" material="camera_link_37_mat" contype="0" conaffinity="0" group="2" density="0" />
         <geom name="camera_link_38_visual" type="mesh" mesh="camera_link_38" material="camera_link_38_mat" contype="0" conaffinity="0" group="2" density="0" />
         <geom name="camera_link_39_visual" type="mesh" mesh="camera_link_39" material="camera_link_39_mat" contype="0" conaffinity="0" group="2" density="0" />
-      </body>
-      <body name="left_ultrasonic_link" pos="0 0.055 0.068" euler="0 0 1.57079633">
-        <inertial pos="0 0 0" mass=".009" diaginertia="2e-6 2e-6 2e-6" />
-        <geom name="left_ultrasonic_link_collision" type="box" size=".008 .0225 .010" pos="-.003 0 0" group="3" rgba=".3 .3 .3 .1" />
-        <site name="left_ultrasonic_site" pos=".0126 0 0" size=".001" rgba=".1 .7 .9 1" group="4" />
-        <geom name="left_ultrasonic_link_52_visual" type="mesh" mesh="left_ultrasonic_link_52" material="left_ultrasonic_link_52_mat" contype="0" conaffinity="0" group="2" density="0" />
-        <geom name="left_ultrasonic_link_53_visual" type="mesh" mesh="left_ultrasonic_link_53" material="left_ultrasonic_link_53_mat" contype="0" conaffinity="0" group="2" density="0" />
-        <geom name="left_ultrasonic_link_54_visual" type="mesh" mesh="left_ultrasonic_link_54" material="left_ultrasonic_link_54_mat" contype="0" conaffinity="0" group="2" density="0" />
-        <geom name="left_ultrasonic_link_55_visual" type="mesh" mesh="left_ultrasonic_link_55" material="left_ultrasonic_link_55_mat" contype="0" conaffinity="0" group="2" density="0" />
-        <geom name="left_ultrasonic_link_56_visual" type="mesh" mesh="left_ultrasonic_link_56" material="left_ultrasonic_link_56_mat" contype="0" conaffinity="0" group="2" density="0" />
-      </body>
-      <body name="right_ultrasonic_link" pos="0 -0.055 0.068" euler="0 0 -1.57079633">
-        <inertial pos="0 0 0" mass=".009" diaginertia="2e-6 2e-6 2e-6" />
-        <geom name="right_ultrasonic_link_collision" type="box" size=".008 .0225 .010" pos="-.003 0 0" group="3" rgba=".3 .3 .3 .1" />
-        <site name="right_ultrasonic_site" pos=".0126 0 0" size=".001" rgba=".1 .7 .9 1" group="4" />
-        <geom name="right_ultrasonic_link_57_visual" type="mesh" mesh="right_ultrasonic_link_57" material="right_ultrasonic_link_57_mat" contype="0" conaffinity="0" group="2" density="0" />
-        <geom name="right_ultrasonic_link_58_visual" type="mesh" mesh="right_ultrasonic_link_58" material="right_ultrasonic_link_58_mat" contype="0" conaffinity="0" group="2" density="0" />
-        <geom name="right_ultrasonic_link_59_visual" type="mesh" mesh="right_ultrasonic_link_59" material="right_ultrasonic_link_59_mat" contype="0" conaffinity="0" group="2" density="0" />
-        <geom name="right_ultrasonic_link_60_visual" type="mesh" mesh="right_ultrasonic_link_60" material="right_ultrasonic_link_60_mat" contype="0" conaffinity="0" group="2" density="0" />
-        <geom name="right_ultrasonic_link_61_visual" type="mesh" mesh="right_ultrasonic_link_61" material="right_ultrasonic_link_61_mat" contype="0" conaffinity="0" group="2" density="0" />
       </body>
     </body>
   </worldbody>

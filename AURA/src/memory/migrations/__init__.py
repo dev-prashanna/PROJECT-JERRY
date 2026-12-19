@@ -8,6 +8,7 @@ startup is idempotent.
 from __future__ import annotations
 
 import sqlite3
+import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
@@ -170,10 +171,120 @@ def _apply_episodic_memory(store) -> None:
         store.execute(statement)
 
 
+def _apply_compartments(store) -> None:
+    """Keep visual identities, objects, scenes and knowledge independently queryable."""
+    definitions = {
+        "persons": "full_name TEXT NOT NULL, relationship TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT ''",
+        "objects": "label TEXT NOT NULL, description TEXT NOT NULL DEFAULT ''",
+        "places_scenes": (
+            "label TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', "
+            "spatial_context_json TEXT NOT NULL DEFAULT '{}', depth_summary_json TEXT NOT NULL DEFAULT '{}'"
+        ),
+        "knowledge": (
+            "label TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'fact', "
+            "subject TEXT NOT NULL DEFAULT '', predicate TEXT NOT NULL DEFAULT '', "
+            "value TEXT NOT NULL DEFAULT ''"
+        ),
+    }
+    for table, fields in definitions.items():
+        store.execute(f"""
+            CREATE TABLE IF NOT EXISTS compartment_{table} (
+                record_id TEXT PRIMARY KEY,
+                {fields},
+                image_path TEXT,
+                embedding_model TEXT,
+                embedding_dimension INTEGER,
+                embedding_data BLOB,
+                metadata_json TEXT NOT NULL DEFAULT '{{}}',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+        """)
+        store.execute(
+            f"CREATE INDEX IF NOT EXISTS idx_compartment_{table}_updated "
+            f"ON compartment_{table}(updated_at)"
+        )
+        store.execute(
+            f"CREATE INDEX IF NOT EXISTS idx_compartment_{table}_model "
+            f"ON compartment_{table}(embedding_model, embedding_dimension)"
+        )
+
+    # Existing enrolled identities and taught objects must remain searchable
+    # after the new compartments become the primary visual lookup path.
+    for row in store.execute_fetchall("""
+        SELECT e.entity_id, e.canonical_name, f.embedding_data,
+               f.embedding_dimension, f.model_id, e.created_at, e.updated_at
+        FROM entities e JOIN face_embeddings f ON f.embedding_id = (
+            SELECT f2.embedding_id FROM face_embeddings f2
+            WHERE f2.entity_id = e.entity_id ORDER BY f2.created_at DESC LIMIT 1
+        ) WHERE e.entity_type = 'person'
+    """):
+        entity_id, name, blob, dimension, model, created, updated = row
+        store.execute("""
+            INSERT OR IGNORE INTO compartment_persons
+            (record_id, full_name, relationship, notes, image_path,
+             embedding_model, embedding_dimension, embedding_data,
+             metadata_json, created_at, updated_at)
+            VALUES (?, ?, '', '', NULL, ?, ?, ?, ?, ?, ?)
+        """, (entity_id, name, model, dimension, blob,
+              json.dumps({'legacy_entity_id': entity_id}), created, updated))
+    for row in store.execute_fetchall("""
+        SELECT e.entity_id, e.canonical_name, o.crop_path, o.embedding_data,
+               o.embedding_dimension, o.model_id, e.created_at, e.updated_at
+        FROM entities e JOIN object_embeddings o ON o.embedding_id = (
+            SELECT o2.embedding_id FROM object_embeddings o2
+            WHERE o2.entity_id = e.entity_id ORDER BY o2.created_at DESC LIMIT 1
+        ) WHERE e.entity_type = 'object'
+    """):
+        entity_id, name, crop, blob, dimension, model, created, updated = row
+        store.execute("""
+            INSERT OR IGNORE INTO compartment_objects
+            (record_id, label, description, image_path, embedding_model,
+             embedding_dimension, embedding_data, metadata_json, created_at, updated_at)
+            VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, ?)
+        """, (entity_id, name, crop, model, dimension, blob,
+              json.dumps({'legacy_entity_id': entity_id}), created, updated))
+
+    from src.memory.text_embeddings import HashTextEmbedder
+    from src.memory.vector_index import serialize_vector
+    embedder = HashTextEmbedder()
+    for row in store.execute_fetchall("""
+        SELECT f.fact_id, f.predicate, f.object_value,
+               COALESCE(e.canonical_name, ''), f.created_at, f.updated_at
+        FROM declarative_memory f LEFT JOIN entities e ON e.entity_id = f.subject_entity_id
+        WHERE f.status = 'active'
+    """):
+        fact_id, predicate, value, subject, created, updated = row
+        blob, dimension, _ = serialize_vector(embedder.encode(f'{subject} {predicate} {value}'))
+        store.execute("""
+            INSERT OR IGNORE INTO compartment_knowledge
+            (record_id, label, kind, subject, predicate, value, image_path,
+             embedding_model, embedding_dimension, embedding_data,
+             metadata_json, created_at, updated_at)
+            VALUES (?, ?, 'fact', ?, ?, ?, NULL, ?, ?, ?, '{}', ?, ?)
+        """, (fact_id, predicate, subject, predicate, value, embedder.name,
+              dimension, blob, created, updated))
+    for row in store.execute_fetchall("""
+        SELECT episode_id, episode_summary, episode_type, created_at
+        FROM episodic_memory
+    """):
+        episode_id, summary, episode_type, created = row
+        blob, dimension, _ = serialize_vector(embedder.encode(summary))
+        store.execute("""
+            INSERT OR IGNORE INTO compartment_knowledge
+            (record_id, label, kind, subject, predicate, value, image_path,
+             embedding_model, embedding_dimension, embedding_data,
+             metadata_json, created_at, updated_at)
+            VALUES (?, ?, 'episode', '', '', ?, NULL, ?, ?, ?, ?, ?, ?)
+        """, (episode_id, episode_type, summary, embedder.name, dimension,
+              blob, '{}', created, created))
+
+
 MIGRATIONS: list[tuple[int, str, Callable]] = [
     (1, "initial_schema", _apply_initial),
     (2, "register_default_models", _apply_register_default_models),
     (3, "episodic_memory", _apply_episodic_memory),
+    (4, "memory_compartments", _apply_compartments),
 ]
 
 

@@ -61,7 +61,7 @@ class FrameBuffer:
             frame = Frame(
                 image=image,
                 frame_id=self._written,
-                timestamp=time.time(),
+                timestamp=kwargs.pop("timestamp", time.time()),
                 width=int(image.shape[1]) if image.ndim >= 2 else 0,
                 height=int(image.shape[0]) if image.ndim >= 2 else 0,
                 **kwargs,

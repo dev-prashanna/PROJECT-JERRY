@@ -286,8 +286,8 @@ feature('Breakout_IC',box(1.4,7,6,-51.4,15,100),BLACK,rb)
 feature('Breakout_solder_pads',compound([cyl(.8,.25,-50.2,y,96+i*2.54,V(-1,0,0)) for y in [12,26] for i in range(10)]),SILVER,rb)
 BOM += [('Arduino Uno envelope','1','68.6 × 53.4 PCB','Identified visually; mounting locations inferred'),('ESP32 DevKit envelope','1','26 × 49 PCB','Identified visually; verify revision'),('Breadboard','1','45 × 84 × 7','Photo-derived'),('L298N motor driver','1','43 × 43 PCB','Project README and photographs'),('Rear red breakout','1','18 × 32 PCB','Identity unreadable; visual placeholder')]
 
-# HC-SR04 at BOTH ends, transducers facing outward.
-for side in [1,-1]:
+# Rear HC-SR04 only, transducers facing outward.
+for side in [-1]:
     g=group('HC_SR04_'+('Front' if side>0 else 'Rear'),'HC-SR04 · '+('front' if side>0 else 'rear'),sensors)
     x=side*72
     feature('Ultrasonic_PCB',box(1.6,45,20,x if side>0 else x-1.6,-22.5,41),BLUE,g)
@@ -303,15 +303,7 @@ for side in [1,-1]:
     feature('Sensor_crystal',box(2,8,3,x+side*2,-4,42),SILVER,g)
     feature('Sensor_mount_bracket',compound([box(8,45,2,x-4,-22.5,38),box(2,45,5,x-1,-22.5,38)]),BLACK,g)
     feature('Sensor_header_pins',compound([box(1,1,6,x,-4+i*2.54,35) for i in range(4)]),GOLD,g)
-# Two requested additions: outward-facing side modules above the tyre crowns.
-for direction, angle, dy in [('Left',90,-17),('Right',-90,17)]:
-    src=D.getObject('HC_SR04_Front')
-    dst=group('HC_SR04_'+direction,'HC-SR04 · '+direction.lower()+' · added for navigation',sensors)
-    for child in src.Group:
-        feature(child.Name+'_'+direction,child.Shape.copy(),child.ViewObject.ShapeColor,dst,'Added side ultrasonic module; mount location inferred')
-    dst.Placement=App.Placement(V(0,dy,17),App.Rotation(V(0,0,1),angle))
-
-# Camera upright just behind front ultrasonic board.
+# Fixed forward camera; front ultrasonic module removed.
 cam=group('ESP32_CAM','ESP32-CAM · fixed forward camera',sensors)
 feature('Camera_PCB',box(1.6,27,40,62,-13.5,59),(.025,.12,.13),cam)
 feature('Camera_RF_shield',box(2,17,14,63.6,-8.5,82),SILVER,cam)
@@ -321,7 +313,7 @@ feature('Lens_optical_glass',cyl(3.1,.6,75.1,0,72,V(1,0,0)),(.08,.12,.20),cam)
 feature('Lens_highlight',cyl(.75,.05,75.72,-.8,73,V(1,0,0)),(.35,.47,.66),cam)
 feature('Camera_flash_LED',box(2.6,3,3,63.6,7,90),WHITE,cam)
 feature('Camera_mount_foot',box(12,32,2,54,-16,57),BLACK,cam)
-BOM += [('HC-SR04 ultrasonic module','4','45 × 20 PCB; Ø16 transducers','Photo-derived front/rear; left/right requested additions'),('ESP32-CAM / OV2640','1','27 × 40 PCB envelope','Project README and front photograph')]
+BOM += [('HC-SR04 ultrasonic module','1','45 × 20 PCB; Ø16 transducers','Rear only; front and side modules removed'),('ESP32-CAM / OV2640','1','27 × 40 PCB envelope','Project README and front photograph')]
 
 # Exposed harness recreated as tidy, distinct cables with recognizable high loops.
 colors=[(.77,.025,.04),(.98,.32,.035),(.95,.77,.03),(.1,.55,.23),(.03,.40,.72),(.36,.13,.55)]

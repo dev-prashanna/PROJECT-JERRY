@@ -181,6 +181,7 @@ class WhisperEngine:
         sample_rate: Optional[int] = None,
         *,
         language: Optional[str] = None,
+        vad_filter: Optional[bool] = None,
         metrics=None,
     ) -> TranscriptionResult:
         """Transcribe mono float32 audio. Empty input → empty result."""
@@ -205,7 +206,7 @@ class WhisperEngine:
             language = None
 
         try:
-            segments, parts, info = self._invoke(audio, language, metrics)
+            segments, parts, info = self._invoke(audio, language, metrics, vad_filter)
         except Exception as exc:  # noqa: BLE001
             if _is_cuda_backend_error(exc) and self._info.get("device") == "cuda":
                 log.warning(
@@ -213,7 +214,7 @@ class WhisperEngine:
                 )
                 self._fallback_to_cpu()
                 try:
-                    segments, parts, info = self._invoke(audio, language, metrics)
+                    segments, parts, info = self._invoke(audio, language, metrics, vad_filter)
                 except Exception as retry_exc:  # noqa: BLE001
                     self._last_error = str(retry_exc)
                     log.exception("whisper transcription failed")
@@ -238,7 +239,7 @@ class WhisperEngine:
             is_empty=not bool(text),
         )
 
-    def _invoke(self, audio: np.ndarray, language: Optional[str], metrics):
+    def _invoke(self, audio: np.ndarray, language: Optional[str], metrics, vad_filter: Optional[bool] = None):
         """Run one model pass and materialise every segment."""
         self.load()
         with self._infer_lock, _stage(metrics, "whisper_transcribe"):
@@ -246,7 +247,7 @@ class WhisperEngine:
                 audio,
                 language=language,
                 beam_size=1,
-                vad_filter=self.settings.vad_enabled,
+                vad_filter=self.settings.vad_enabled if vad_filter is None else vad_filter,
                 vad_parameters={
                     "threshold": self.settings.vad_threshold,
                     "min_silence_duration_ms": 300,

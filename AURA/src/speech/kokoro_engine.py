@@ -38,6 +38,7 @@ class SynthesisResult:
     sample_rate: int
     synth_ms: float
     index: int = 0
+    performance: Optional[dict] = None
 
     @property
     def duration_s(self) -> float:
@@ -109,7 +110,9 @@ class KokoroEngine:
 
     # -- loading ---------------------------------------------------------
     def load(self) -> TTSInfo:
-        with self._load_lock:
+        from src.utils.model_loading import model_load_lock
+
+        with self._load_lock, model_load_lock:
             if self._info is not None:
                 return self._info
             started = time.perf_counter()
@@ -193,6 +196,8 @@ class KokoroEngine:
         voice: Optional[str] = None,
         speed: Optional[float] = None,
         lang_code: Optional[str] = None,
+        *,
+        _performance: bool = False,
     ) -> np.ndarray:
         """Text → mono float32 waveform at the model's native rate."""
         text = (text or "").strip()
@@ -205,6 +210,7 @@ class KokoroEngine:
         self.load()
         pipeline = self._pipeline(lang)
         chunks: list[np.ndarray] = []
+        cues, sources, offset = [], set(), 0.0
         started = time.perf_counter()
         try:
             with self._infer_lock:
@@ -214,7 +220,18 @@ class KokoroEngine:
                         continue
                     if hasattr(audio, "detach"):
                         audio = audio.detach().cpu().numpy()
-                    chunks.append(np.asarray(audio, dtype=np.float32))
+                    chunk = np.asarray(audio, dtype=np.float32)
+                    chunks.append(chunk)
+                    if _performance:
+                        from phone_camera.performance import mouth_cues
+                        timed, source = mouth_cues(chunk, self.sample_rate,
+                            getattr(result, "phonemes", ""), getattr(result, "pred_dur", None), self._model.vocab)
+                        for cue in timed:
+                            cue['start'] = round(cue['start'] + offset, 4)
+                            cue['end'] = round(cue['end'] + offset, 4)
+                        cues.extend(timed)
+                        sources.add(source)
+                        offset += chunk.size / self.sample_rate
         except Exception as exc:  # noqa: BLE001
             self._last_error = str(exc)
             raise InferenceError(f"Kokoro synthesis failed: {exc}", cause=exc) from exc
@@ -224,7 +241,20 @@ class KokoroEngine:
             return np.zeros(0, dtype=np.float32)
         audio = np.concatenate(chunks)
         log.debug("synth %d chars -> %.2fs audio in %.0f ms", len(text), len(audio) / self.sample_rate, elapsed)
-        return audio.astype(np.float32, copy=False)
+        audio = audio.astype(np.float32, copy=False)
+        if _performance:
+            from phone_camera.performance import infer_expression
+            return SynthesisResult(text, audio, self.sample_rate, elapsed, performance={
+                'expression': infer_expression(text), 'cues': cues,
+                'timing_source': 'kokoro_durations' if sources == {'kokoro_durations'} else 'audio_energy'})
+        return audio
+
+    def synthesize_performance(self, text, voice=None, speed=None, lang_code=None):
+        """Return audio with phoneme mouth timing; ordinary synthesize stays compatible."""
+        result = self.synthesize(text, voice, speed, lang_code, _performance=True)
+        if isinstance(result, SynthesisResult):
+            return result
+        return SynthesisResult(text, result, self.sample_rate, 0., performance=None)
 
     def synthesize_streaming(
         self,

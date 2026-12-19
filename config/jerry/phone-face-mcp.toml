@@ -1,0 +1,5 @@
+[mcp_servers.jerry_phone_face]
+command = "/bin/bash"
+args = ["/home/prashanna/Documents/PROJECT VBMD/run_phone_face_mcp.sh"]
+startup_timeout_sec = 20
+tool_timeout_sec = 30

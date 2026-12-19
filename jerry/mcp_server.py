@@ -61,13 +61,6 @@ def robot_camera()->list:
     return [TextContent(type='text',text=json.dumps(meta)),ImageContent(type='image',data=base64.b64encode(image).decode(),mimeType='image/png')]
 
 
-@mcp.tool(annotations=READ,structured_output=False)
-def robot_map()->list:
-    """View the estimated occupancy map; unknown is gray. This image is not a control snapshot."""
-    meta,image=robot().map_image()
-    return [TextContent(type='text',text=json.dumps(meta)),ImageContent(type='image',data=base64.b64encode(image).decode(),mimeType='image/png')]
-
-
 @mcp.tool(annotations=WRITE)
 async def start_exploration(request_id:Annotated[str,Field(min_length=1,max_length=128)],
     maximum_active_s:Annotated[float,Field(gt=0,le=120,allow_inf_nan=False)]=120.,

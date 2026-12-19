@@ -22,6 +22,7 @@ from typing import Any, Callable, Optional
 
 from src.memory.exceptions import MemoryOperationCancelled, MemoryQueueFull
 from src.utils.logger import get_logger
+from src.utils.cancellation import CURRENT_OPERATION, Operation, operation_scope
 
 log = get_logger("memory.scheduler")
 
@@ -45,6 +46,7 @@ class MemoryJob:
     cancel: threading.Event = field(compare=False, default_factory=threading.Event)
     result: Any = field(compare=False, default=None)
     error: Optional[BaseException] = field(compare=False, default=None)
+    context: Any = field(compare=False, default=None, repr=False)
 
     @property
     def cancelled(self) -> bool:
@@ -68,6 +70,8 @@ class MemoryJobScheduler:
         self._worker: Optional[threading.Thread] = None
         self._lock = threading.RLock()
         self._running = False
+        self._stopping = False
+        self._current = None
         self._seq = 0
         self.processed = 0
         self.rejected = 0
@@ -77,6 +81,9 @@ class MemoryJobScheduler:
         with self._lock:
             if self._running:
                 return
+            if self._worker is not None and self._worker.is_alive():
+                raise RuntimeError('Previous memory worker still stopping')
+            self._stopping = False
             self._running = True
             self._worker = threading.Thread(target=self._run, name=self.name, daemon=True)
             self._worker.start()
@@ -84,14 +91,23 @@ class MemoryJobScheduler:
     def stop(self, timeout_s: float = 3.0) -> None:
         with self._lock:
             self._running = False
+            self._stopping = True
             worker = self._worker
-            self._worker = None
-        try:
-            self._queue.put_nowait(None)  # type: ignore[arg-type]
-        except queue.Full:
-            pass
+            if self._current is not None:self._current.cancel.set()
+        # Do not mix a None sentinel into an ordered MemoryJob heap.
+        # Resolve pending jobs explicitly; the running handler finishes under
+        # its existing cancellation contract.
+        while True:
+            try:job = self._queue.get_nowait()
+            except queue.Empty:break
+            job.cancel.set()
+            job.error = MemoryOperationCancelled('Scheduler stopped before job start')
+            job.done.set()
+            self._queue.task_done()
         if worker is not None and worker.is_alive():
             worker.join(timeout=timeout_s)
+            if worker.is_alive():
+                log.warning('Memory worker still stopping; resources remain owned')
 
     def submit(
         self,
@@ -102,6 +118,7 @@ class MemoryJobScheduler:
         job_id: str = "",
     ) -> MemoryJob:
         with self._lock:
+            if self._stopping:raise MemoryOperationCancelled('Scheduler is stopping')
             self._seq += 1
             seq = self._seq
         job = MemoryJob(
@@ -111,8 +128,11 @@ class MemoryJobScheduler:
             operation=operation,
             payload=payload,
         )
+        job.context = Operation(event=job.cancel, parent=CURRENT_OPERATION.get())
         try:
-            self._queue.put_nowait(job)
+            with self._lock:
+                if self._stopping:raise MemoryOperationCancelled('Scheduler is stopping')
+                self._queue.put_nowait(job)
         except queue.Full:
             self.rejected += 1
             raise MemoryQueueFull(
@@ -137,15 +157,21 @@ class MemoryJobScheduler:
                 if not self._running:
                     return
                 continue
-            if item is None:
-                return
             job: MemoryJob = item
+            with self._lock:
+                self._current = job
+                if self._stopping:job.cancel.set()
             if job.cancelled:
                 job.error = MemoryOperationCancelled("job cancelled before start")
                 job.done.set()
+                self._queue.task_done()
+                self._current = None
                 continue
             try:
-                job.result = self.handler(job)
+                with operation_scope(job.context):
+                    job.context.check()
+                    job.result = self.handler(job)
+                    job.context.check()
                 self.processed += 1
             except Exception as exc:  # noqa: BLE001
                 job.error = exc
@@ -153,6 +179,8 @@ class MemoryJobScheduler:
                 log.warning("memory job %s failed: %s", job.operation, exc)
             finally:
                 job.done.set()
+                self._queue.task_done()
+                self._current = None
 
     def status(self) -> dict[str, Any]:
         return {

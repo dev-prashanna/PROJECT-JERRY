@@ -5,6 +5,7 @@ import xml.etree.ElementTree as ET
 import json, math
 ROOT=Path(__file__).resolve().parents[1]
 MANIFEST=json.loads((ROOT/'meshes/manifest.json').read_text())
+MANIFEST['links'] = {name: info for name, info in MANIFEST['links'].items() if 'ultrasonic' not in name}
 def e(parent,tag,**attrs):return ET.SubElement(parent,tag,{k:str(v) for k,v in attrs.items()})
 def xyz(values):return ' '.join(f'{v:.9g}' for v in values)
 def write(root,path):
@@ -56,7 +57,7 @@ for name,pos in [('imu_link',(0,-.020,.04955)),('magnetometer_link',(-.028,.043,
  j=e(robot,'joint',name=name+'_fixed',type='fixed');e(j,'parent',link='base_link');e(j,'child',link=name);origin(j,pos)
 write(robot,ROOT/'urdf/vbmd.urdf')
 # MJCF uses the same meshes and fixed link poses, plus explicit collision geoms and actuators.
-mj=ET.Element('mujoco',model='VBMD camera and four sonar robot')
+mj=ET.Element('mujoco',model='VBMD camera robot')
 e(mj,'compiler',angle='radian',meshdir='../meshes',inertiafromgeom='false',autolimits='true')
 e(mj,'option',timestep='.002',gravity='0 0 -9.81',integrator='implicitfast',cone='elliptic',iterations='60')
 visual=e(mj,'visual');e(visual,'global',offwidth='1600',offheight='1200');e(visual,'quality',shadowsize='4096',offsamples='4');e(visual,'map',znear='.002',zfar='10')
@@ -109,6 +110,6 @@ for name,info in MANIFEST['links'].items():
   e(b,'camera',name='esp32_cam',pos='0 0 0',xyaxes='0 -1 0 0 0 1',fovy='55',resolution='640 480')
  for idx,v in enumerate(info['visuals']):
   n=Path(v['mesh']).stem;e(b,'geom',name=n+'_visual',type='mesh',mesh=n,material=n+'_mat',contype='0',conaffinity='0',group='2',density='0')
-# Include no inertial/laser/depth observation: only RGB + four simulated ultrasound cones.
+# Include no inertial/laser/depth observation: only RGB + one simulated rear ultrasound cone.
 write(mj,ROOT/'mjcf/room.xml')
 print('Generated',ROOT/'urdf/vbmd.urdf','and',ROOT/'mjcf/room.xml')

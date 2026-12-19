@@ -19,6 +19,7 @@ import numpy as np
 from config.settings import DepthSettings, get_settings
 from src.utils.exceptions import InferenceError, ModelNotFoundError
 from src.utils.logger import get_logger
+from src.utils.model_loading import model_load_lock
 
 log = get_logger("depth.engine")
 
@@ -90,6 +91,8 @@ class DepthEngine:
         self._load_lock = threading.Lock()
         self._infer_lock = threading.Lock()
         self._warm_done = False
+        self._previous_viz = None
+        self._previous_timestamp = None
 
     @property
     def is_loaded(self) -> bool:
@@ -100,7 +103,7 @@ class DepthEngine:
         return self._device
 
     def load(self, force: bool = False) -> None:
-        with self._load_lock:
+        with self._load_lock, model_load_lock:
             if self._model is not None and not force:
                 return
             import torch
@@ -109,7 +112,8 @@ class DepthEngine:
             self._device = _resolve_device(self.settings.device)
             try:
                 self._processor = AutoImageProcessor.from_pretrained(
-                    self.settings.model_id, local_files_only=True
+                    self.settings.model_id, local_files_only=True,
+                    size={"height": self.settings.input_size, "width": self.settings.input_size},
                 )
                 self._model = AutoModelForDepthEstimation.from_pretrained(
                     self.settings.model_id, local_files_only=True
@@ -166,15 +170,25 @@ class DepthEngine:
                         out = self._model(pixel)
                 else:
                     out = self._model(pixel)
-            t1 = time.perf_counter()
             predicted = out.predicted_depth.float()
             h, w = frame_bgr.shape[:2]
             depth = F.interpolate(
                 predicted.unsqueeze(1), size=(h, w), mode="bicubic", align_corners=False
             ).squeeze(1)
             depth_np = depth.squeeze(0).detach().to("cpu").numpy().astype(np.float32, copy=False)
-            inference_ms = (time.perf_counter() - t1) * 1000.0
-        viz = colorize_depth(depth_np, self.settings.colormap)
+            viz = colorize_depth(depth_np, self.settings.colormap)
+            # Stabilize the display only. Keep raw depth intact for reasoning.
+            if (self.settings.smoothing and self._previous_viz is not None
+                    and self._previous_viz.shape == viz.shape
+                    and self._previous_timestamp is not None
+                    and 0 <= ts - self._previous_timestamp <= 0.5):
+                alpha = min(1.0, max(0.0, self.settings.smoothing_alpha))
+                viz = cv2.addWeighted(viz, alpha, self._previous_viz, 1.0 - alpha, 0)
+            self._previous_viz = viz if self.settings.smoothing else None
+            self._previous_timestamp = ts
+            # CPU transfer above synchronizes GPU work; include preprocess,
+            # forward pass and postprocess instead of only the final resize.
+            inference_ms = (time.perf_counter() - t0) * 1000.0
         return DepthFrame(
             frame_id=frame_id,
             timestamp=ts,
@@ -190,6 +204,8 @@ class DepthEngine:
             self._model = None
             self._processor = None
             self._warm_done = False
+            self._previous_viz = None
+            self._previous_timestamp = None
             try:
                 import torch
 

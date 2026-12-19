@@ -5,9 +5,10 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from src.memory.exceptions import ConsentRequired, FaceNotDetected, MemoryPermissionDenied
+from src.memory.exceptions import ConsentRequired, FaceNotDetected, MemoryPermissionDenied, MultipleFacesAmbiguous
 from src.memory.face_memory import DetectedFace, FaceMatchThresholds, FaceMemoryService
 from src.memory.models import EnrollPersonRequest, MatchStatus
+from src.memory.permissions import issue_consent_token
 from tests.memory.conftest import FakeFaceBackend, face_image
 
 
@@ -122,6 +123,61 @@ def test_multi_face_enrollment_refused(face_service):
         face_service.enroll_identity(
             "Alex", img, transcript="remember my face as Alex"
         )
+
+
+def test_consent_token_must_match_enrolled_name(face_service, store):
+    token = issue_consent_token(store, "Alice")
+    with pytest.raises(MemoryPermissionDenied, match="different person"):
+        face_service.enroll_identity(
+            "Bob", face_image(seed=1), consent_token=token.consent_id
+        )
+    assert face_service.list_enrolled() == []
+    assert store.all_face_embeddings() == []
+
+    entity, _, _ = face_service.enroll_identity(
+        "  ALICE  ", face_image(seed=1), consent_token=token.consent_id
+    )
+    assert entity.canonical_name == "ALICE"
+
+
+def test_multi_face_selection_accepts_public_id_for_same_frame(face_service, store):
+    img = face_image(seed=1)
+    face_service._backend.detect = lambda image: [
+        DetectedFace(bbox_xyxy=(5, 5, 55, 55), confidence=0.9),
+        DetectedFace(bbox_xyxy=(65, 5, 115, 55), confidence=0.9),
+    ]
+    selected_id = face_service.detect_faces(img)[0].observation_id
+    assert selected_id == face_service.detect_faces(img.copy())[0].observation_id
+    token = issue_consent_token(store, "Alex")
+
+    entity, _, count = face_service.enroll_identity(
+        "Alex", img.copy(), selected_face_id=selected_id,
+        consent_token=token.consent_id,
+    )
+    assert entity.canonical_name == "Alex"
+    assert count == 2
+    assert store.execute_fetchone(
+        "SELECT observation_id FROM observations"
+    )[0] == selected_id
+
+
+def test_multi_face_selection_rejects_id_from_changed_frame(face_service, store):
+    img = face_image(seed=1)
+    face_service._backend.detect = lambda image: [
+        DetectedFace(bbox_xyxy=(5, 5, 55, 55), confidence=0.9),
+        DetectedFace(bbox_xyxy=(65, 5, 115, 55), confidence=0.9),
+    ]
+    selected_id = face_service.detect_faces(img)[0].observation_id
+    changed = img.copy()
+    changed[0, 0, 0] = (int(changed[0, 0, 0]) + 1) % 256
+    token = issue_consent_token(store, "Alex")
+
+    with pytest.raises(MultipleFacesAmbiguous, match="selected face id does not match"):
+        face_service.enroll_identity(
+            "Alex", changed, selected_face_id=selected_id,
+            consent_token=token.consent_id,
+        )
+    assert store.all_face_embeddings() == []
 
 
 def test_engine_enroll_without_a_name_is_rejected(engine):

@@ -20,9 +20,10 @@ from __future__ import annotations
 import re
 import time
 from dataclasses import dataclass, field
-from typing import Any, Optional, Sequence
+from typing import Any, Iterator, Optional, Sequence
 
 from config.settings import get_settings
+from src.intelligence.face_delivery import FACE_DELIVERY_PROMPT, FaceDeliveryDecoder, record_delivery
 from src.intelligence.groq_client import LLMResult  # noqa: F401 - re-exported
 from src.intelligence.llm.base import BaseLLMClient
 from src.intelligence.llm.registry import create_llm_client
@@ -78,6 +79,9 @@ class ResponseGenerator:
     def __init__(self, client: Optional[BaseLLMClient] = None):
         self.settings = get_settings()
         self.client = client or create_llm_client(self.settings.llm)
+        #: Persona/system prompt prepended to every ``full`` strategy call.
+        #: Set by the orchestrator (AURA's default persona lives there).
+        self.system_prompt: str = ""
 
     # -- strategy selection ---------------------------------------------
     def choose_strategy(self, record: RequestRecord, requested: str = "auto") -> str:
@@ -147,9 +151,119 @@ class ResponseGenerator:
         return result
 
     # -- strategies ------------------------------------------------------
+    def _messages(
+        self, record: RequestRecord, history: Sequence[dict[str, str]] = ()
+    ) -> list[dict[str, str]]:
+        messages = build_response_messages(
+            record, history=history, offline_notice=record.mode == "offline"
+        )
+        result = list(messages)
+        if self.system_prompt:
+            result.insert(0, {"role": "system", "content": self.system_prompt})
+        if record.metadata.get('phone_face_enabled'):
+            if result and result[0].get('role') == 'system':
+                result[0] = dict(result[0], content=result[0]['content'] + '\n\n' + FACE_DELIVERY_PROMPT)
+            else:
+                result.insert(0, {"role": "system", "content": FACE_DELIVERY_PROMPT})
+        return result
+
+    def generate_stream(
+        self,
+        record: RequestRecord,
+        history: Sequence[dict[str, str]] = (),
+        strategy: str = "auto",
+    ) -> Iterator[str]:
+        """Yield the spoken reply incrementally so TTS can start early.
+
+        Same bookkeeping contract as :meth:`generate`: when the iterator is
+        exhausted — or abandoned mid-stream by a barge-in — ``record.response``,
+        ``record.response_strategy`` and the audit reflect whatever the user
+        actually heard.
+        """
+        chosen = self.choose_strategy(record, strategy)
+        record.response_strategy = chosen
+        started = time.perf_counter()
+        parts: list[str] = []
+        llm_info: dict[str, Any] = {}
+        error: Optional[str] = None
+        delivery = FaceDeliveryDecoder() if record.metadata.get("phone_face_enabled") else None
+
+        try:
+            if chosen in {"direct", "offline"}:
+                text = self._direct(record).text if chosen == "direct" else self._offline(record).text
+                parts.append(text)
+                yield text
+            else:
+                try:
+                    messages = self._messages(record, history)
+                    streamer = getattr(self.client, "stream_chat", None)
+                    chunks: Iterator[str]
+                    if callable(streamer):
+                        chunks = streamer(
+                            messages,
+                            temperature=self.settings.llm.response_temperature,
+                            max_tokens=self.settings.llm.max_completion_tokens,
+                        )
+                    else:
+                        # Test doubles / providers without streaming support.
+                        result = self.client.chat(
+                            messages,
+                            temperature=self.settings.llm.response_temperature,
+                            max_tokens=self.settings.llm.max_completion_tokens,
+                        )
+                        llm_info = {
+                            "model": result.model,
+                            "prompt_tokens": result.prompt_tokens,
+                            "completion_tokens": result.completion_tokens,
+                        }
+                        chunks = iter([result.text] if result.text else [])
+                    for chunk in chunks:
+                        if chunk:
+                            if delivery is not None:
+                                chunk = delivery.feed(chunk)
+                                record_delivery(record, delivery)
+                            clean = _strip_markdown(chunk)
+                            if clean:
+                                parts.append(clean)
+                                yield clean
+                    if delivery is not None:
+                        tail = _strip_markdown(delivery.finish())
+                        record_delivery(record, delivery)
+                        if tail:
+                            parts.append(tail)
+                            yield tail
+                except CloudServiceError as exc:
+                    log.warning(
+                        "cloud response failed (%s); falling back to local phrasing", exc
+                    )
+                    error = str(exc)
+                    record.metadata.pop('face_expression', None)
+                    record.metadata.pop('face_expression_source', None)
+                    parts = [self._direct(record, note="cloud reasoning unavailable").text]
+                    yield parts[0]
+            if not parts:
+                parts.append("Sorry, I did not get a response.")
+                yield parts[0]
+        finally:
+            # Runs on exhaustion AND when a barge-in abandons the generator,
+            # so the record always reflects what the user actually heard.
+            full = _tidy("".join(parts)) if parts else ""
+            record.response = full
+            if error:
+                record.error = error
+            if full:
+                try:
+                    record.metadata["response_audit"] = audit_response(record, full)
+                except Exception:  # noqa: BLE001 - audit must never break speech
+                    pass
+            if llm_info:
+                record.metadata["response_model"] = llm_info.get("model", "")
+                record.metadata["llm_prompt_tokens"] = llm_info.get("prompt_tokens", 0)
+                record.metadata["llm_completion_tokens"] = llm_info.get("completion_tokens", 0)
+            record.metadata["response_latency_s"] = round(time.perf_counter() - started, 3)
+
     def _full(self, record: RequestRecord, history: Sequence[dict[str, str]]) -> ResponseResult:
-        offline_notice = record.mode == "offline"
-        messages = build_response_messages(record, history=history, offline_notice=offline_notice)
+        messages = self._messages(record, history)
         temperature = self.settings.llm.response_temperature
         llm: LLMResult = self.client.chat(
             messages,
@@ -169,6 +283,11 @@ class ResponseGenerator:
             return self._direct(record, note="empty LLM reply")
         if not text:
             text = "Sorry, I did not get a response."
+        if record.metadata.get('phone_face_enabled'):
+            delivery = FaceDeliveryDecoder()
+            text = delivery.feed(text) + delivery.finish()
+            record_delivery(record, delivery)
+            if not text.strip(): text = "Sorry, I did not get a response."
         return ResponseResult(
             text=_tidy(text),
             strategy="full",
@@ -224,6 +343,12 @@ def _tidy(text: str) -> str:
     if text and text[-1] not in ".!?":
         text += "."
     return text
+
+
+def _strip_markdown(text: str) -> str:
+    """Light per-chunk cleanup so streamed speech skips markdown noise."""
+    text = re.sub(r"[*_`#]+", "", text or "")
+    return re.sub(r"^\s*[>\-•]\s+", "", text)
 
 
 def _tokens(text: str) -> set[str]:

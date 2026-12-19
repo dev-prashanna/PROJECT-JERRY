@@ -40,6 +40,7 @@ class SystemMonitor(QFrame):
             ("Queue", "queue"),
             ("Turns", "turns"),
             ("Error", "error"),
+            ("Duplex", "duplex"),
         ]
         for i, (label, key) in enumerate(keys):
             k = QLabel(label + ":")
@@ -83,6 +84,15 @@ class SystemMonitor(QFrame):
         self._set("turns", str(st.get("memory_turns", 0)))
         err = st.get("last_error")
         self._set("error", err if err else "none")
+        dup = st.get("duplex") or {}
+        if not dup.get("enabled"):
+            self._set("duplex", "off")
+        elif dup.get("paused"):
+            self._set("duplex", "paused")
+        elif dup.get("running"):
+            self._set("duplex", "listening")
+        else:
+            self._set("duplex", "starting")
 
     def _set(self, key: str, text: str) -> None:
         label = self._cells.get(key)

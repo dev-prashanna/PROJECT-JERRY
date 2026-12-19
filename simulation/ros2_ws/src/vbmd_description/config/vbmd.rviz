@@ -27,22 +27,6 @@ Visualization Manager:
       Topic:
         Value: /camera/image_raw
         Reliability Policy: Best Effort
-    - Class: rviz_default_plugins/Range
-      Name: Front Ultrasound
-      Topic:
-        Value: /ultrasonic/front
-    - Class: rviz_default_plugins/Range
-      Name: Rear Ultrasound
-      Topic:
-        Value: /ultrasonic/rear
-    - Class: rviz_default_plugins/Range
-      Name: Left Ultrasound
-      Topic:
-        Value: /ultrasonic/left
-    - Class: rviz_default_plugins/Range
-      Name: Right Ultrasound
-      Topic:
-        Value: /ultrasonic/right
   Views:
     Current:
       Class: rviz_default_plugins/Orbit

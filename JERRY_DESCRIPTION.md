@@ -1,3 +1,5 @@
+> Current profile: one rear ultrasonic sensor plus Depth Anything V2 local obstacle avoidance. SLAM, map building, localization and frontier planning are removed from the running system. See [current simulation guide](simulation/README.md). The SLAM material below describes the previous implementation and retained research code.
+
 # JERRY — Robot Technical Description
 
 **Project:** PROJECT JERRY / PROJECT VBMD  
@@ -130,14 +132,16 @@ Construction scripts are `build_robot.py`, `finish_robot.py`, `presentation.py`,
 
 ### 4.1 Motor control: ESP32 and L298N
 
-Source: [esp32-motor-driver/src/main.cpp](esp32-motor-driver/src/main.cpp).
+The combined physical controller is [esp32-robot-controller/src/main.cpp](esp32-robot-controller/src/main.cpp), with [Python USB control and usage](esp32-robot-controller/README.md). It owns both motor channels and both ultrasonic sensors on one ESP32. Either raw front/rear range below 4 cm, an invalid/stale range, or a 400 ms motion-command timeout stops and disarms all motors. Median filtering is used for telemetry only. A separate ARM command requires both sensors to have three valid readings and raw/filtered clearance of at least 6 cm; clearing an obstacle never resumes motion automatically. Boot and status queries leave PWM disabled. GPIO pulse capture uses interrupts and sequential pings. Python control is available through `robot_control`; it is separate from the simulation control path. The threshold is not a verified physical stopping distance; see the controller README for timing and coasting limitations.
+
+The legacy standalone UDP source remains [esp32-motor-driver/src/main.cpp](esp32-motor-driver/src/main.cpp). The pin assignments below apply to both motor firmware targets.
 
 | Motor channel | Enable/PWM | Direction inputs |
 |---|---|---|
-| A | GPIO25 | GPIO18, GPIO19 |
-| B | GPIO14 | GPIO21, GPIO22 |
+| A | GPIO5 | GPIO18, GPIO19 |
+| B | GPIO23 | GPIO21, GPIO22 |
 
-Firmware behavior:
+Legacy UDP firmware behavior (not the combined USB safety controller):
 
 - ESP32 operates as a Wi-Fi soft access point; the Python driver defaults to `192.168.4.1:8888` over UDP.
 - PWM uses Arduino `analogWrite`/LEDC, 5 kHz, 8-bit duty cycle, values 0–255; startup speed setting is 200.
@@ -156,17 +160,21 @@ Source: [esp32-hcsr04/src/main.cpp](esp32-hcsr04/src/main.cpp).
 
 | Setting | Value |
 |---|---|
-| Trigger | GPIO4 |
-| Echo | GPIO2 |
+| Sensor 1 trigger / echo | GPIO4 / GPIO34 |
+| Sensor 2 trigger / echo | GPIO15 / GPIO32 |
 | Trigger pulse | 10 µs, after a 2 µs low interval |
 | Echo timeout | 30,000 µs |
 | Distance conversion | `distance_cm = duration_us × 0.0343 / 2` |
 | Maximum accepted distance | 400 cm |
 | Serial rate | 115200 baud |
-| Loop delay | 200 ms, plus acquisition time |
-| Missing/too-distant echo | Printed as `Distance: out of range` |
+| Acquisition order | Sensor 1, then sensor 2, repeatedly |
+| Quiet interval | 65 ms after each acquisition, plus echo acquisition time |
+| Filtering | Independent rolling median of three consecutive valid readings per sensor |
+| Valid output | `Sensor N: FILTERED cm (raw: RAW cm)` |
+| Filter startup / reset | Warm up for three valid readings; invalid readings clear that sensor's history |
+| Missing/too-distant echo | Printed as `Sensor N: out of range` |
 
-This project reads one sensor and prints text over serial. It does not supply a four-sensor multiplexed ESP32 acquisition driver or automatically bridge those serial readings into the simulated ROS pipeline. A complete electrical interface specification is not included.
+This project reads two sensors sequentially and prints labelled distances over serial. Each echo line needs its own suitable voltage divider and a shared ground. The 65 ms quiet interval follows the [HC-SR04 datasheet's measurement timing guidance](https://content.arduino.cc/assets/HCSR04.pdf) to reduce interference between pings; physical cross-talk still requires validation. It does not supply a four-sensor multiplexed ESP32 acquisition driver or automatically bridge those serial readings into the simulated ROS pipeline. A complete electrical interface specification is not included.
 
 ### 4.3 Servo firmware
 
@@ -176,7 +184,7 @@ The standalone servo implementation uses GPIO14, 50 Hz LEDC, a 20,000 µs period
 
 Newline-terminated serial commands are `A<degrees>` or a number, `W<microseconds>`, `S` to toggle sweep, `C` to center, `D` to detach, and `?` for help. Sweep advances one degree every 15 ms when the loop permits; this is a software command cadence, not measured shaft speed. `esp32-servo/servo.py` provides host interaction.
 
-This is a separate firmware target. GPIO14 also appears in the motor firmware; these pin maps must not be combined unchanged on one board. A physical pan/tilt installation is not established by the CAD photographs.
+This is a separate firmware target. Combining it with motor control on one board requires integrating the two firmware implementations. A physical pan/tilt installation is not established by the CAD photographs.
 
 ### 4.4 ESP32-CAM/OV2640 camera
 

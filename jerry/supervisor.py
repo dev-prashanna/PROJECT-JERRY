@@ -6,7 +6,6 @@ from uuid import uuid4
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from std_srvs.srv import Trigger
-from sensor_msgs.msg import Range
 from rosgraph_msgs.msg import Clock
 from jerry_interfaces.msg import MotionCommand, NavigationState, TaskState
 from jerry_interfaces.srv import Authority
@@ -49,9 +48,6 @@ class Supervisor(Node):
         self.create_subscription(MotionCommand, '/jerry/motion/proposal', self.proposal, 1)
         self.create_subscription(NavigationState, '/jerry/navigation/state', self.navigation, 1)
         self.create_subscription(Clock, '/clock', self.clock, qos_profile_sensor_data)
-        for side in ('front','left','rear','right'):
-            self.create_subscription(Range, '/ultrasonic/'+side,
-                lambda m,s=side:self.ranges.__setitem__(s,(m.range,time.monotonic(),m.header.stamp.sec+m.header.stamp.nanosec*1e-9,m.max_range)), qos_profile_sensor_data)
         wall_timer(self,.02,self.tick)
         wall_timer(self,.05,self.backend_tick)
 
@@ -228,7 +224,7 @@ class Supervisor(Node):
             depth_age = self.sim-self.nav.depth_stamp.sec-self.nav.depth_stamp.nanosec*1e-9
             if not -.1 <= pose_age <= .30 or not -.1 <= depth_age <= .45:
                 v=w=0.
-                self.reason = 'Pose/depth acquisition stale'
+                self.reason = 'Camera/depth acquisition stale'
             else:
                 v,w,self.reason = collision_gate(v,w,self.ranges,now,self.sim)
         sent_motion=False

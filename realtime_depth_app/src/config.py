@@ -40,6 +40,8 @@ class SourceConfig:
     height: int = 480
     fps: int = 30
     buffer_size: int = 1
+    url: str | None = None
+    url_file: str | None = None
 
 
 @dataclass
@@ -196,10 +198,10 @@ def _require(condition: bool, message: str) -> None:
 
 
 def validate_config(cfg: AppConfig) -> AppConfig:
-    _require(cfg.source.type in {"camera", "video", "image"}, "source.type must be camera|video|image")
+    _require(cfg.source.type in {"camera", "video", "image", "phone"}, "source.type must be camera|video|image|phone")
     if cfg.source.type == "camera":
         _require(cfg.source.index >= 0, "source.index must be >= 0")
-    else:
+    elif cfg.source.type in {"video", "image"}:
         _require(bool(cfg.source.path), "source.path is required when source.type is not 'camera'")
     _require(cfg.source.width > 0 and cfg.source.height > 0, "source width/height must be > 0")
     _require(cfg.source.buffer_size >= 1, "source.buffer_size must be >= 1")

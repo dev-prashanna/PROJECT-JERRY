@@ -1,0 +1,7 @@
+# Core CLI, routing, persistence and tests. Models/audio/GUI are optional;
+# install requirements-desktop.txt for the complete local desktop stack.
+numpy>=1.26
+pydantic>=2.7
+python-dotenv>=1.0
+groq>=0.11
+pytest>=8

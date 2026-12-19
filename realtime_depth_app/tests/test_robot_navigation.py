@@ -1,7 +1,7 @@
 import math
 import numpy as np
 from realtime_depth_app.src.robot_attitude import AttitudeFilter,wrap
-from realtime_depth_app.src.robot_avoidance import RoamingPolicy,RangeReading,analyze_depth,SIDES
+from realtime_depth_app.src.robot_avoidance import RangeReading,analyze_depth,SIDES
 
 def rotation(roll,pitch,yaw):
  r,p,y=roll,pitch,yaw
@@ -24,34 +24,6 @@ def test_gyro_integration_and_rejection_of_invalid_fields():
  assert abs(f.yaw-.3)<.01
  old=f.yaw;f.update_mag(1.1,[np.nan,0,0]);assert f.yaw==old
  assert not AttitudeFilter().snapshot()['ready']
-
-def view():
- d=np.zeros((100,100),np.float32);d[80:]=1;d[20:70,6:94]=.2
- return analyze_depth(d)
-def ranges(**change):
- rs={s:RangeReading(1.,.02,.02) for s in SIDES}
- for s,v in change.items():rs[s]=RangeReading(v,.02,.02)
- return rs
-def decide(p,t,yaw=0.,rs=None,ready=True):return p.decide(view(),rs or ranges(),t,.02,.02,.02,yaw,ready)
-
-def test_roaming_holds_travel_direction_for_ten_seconds_then_changes():
- p=RoamingPolicy(seed=9);decide(p,0);target=p.target
- decide(p,.1,yaw=target);assert p.phase=='TRAVEL'
- d=decide(p,10.,yaw=target);assert d.state=='ROAM' and p.target==target
- d=decide(p,10.11,yaw=target);assert d.state=='SELECT'
- decide(p,10.16,yaw=target);assert abs(wrap(p.target-target))>.15
-
-def test_obstacle_interrupts_timer_brakes_then_selects_clearer_escape():
- p=RoamingPolicy(seed=9);decide(p,0);decide(p,.1,yaw=p.target)
- d=decide(p,2.,yaw=p.target,rs=ranges(front=.35,left=1.5,right=.27))
- assert d.state=='BRAKE' and d.linear==d.angular==0
- d=decide(p,2.4,yaw=p.target,rs=ranges(front=.35,left=1.5,right=.27))
- assert d.state=='REORIENT' and d.linear==0 and d.angular>0
-
-def test_roaming_needs_fresh_heading_and_preserves_emergency_stop():
- p=RoamingPolicy(seed=9)
- d=decide(p,0,ready=False);assert d.linear==d.angular==0 and d.state=='STOP'
- d=decide(p,1,rs=ranges(front=.1));assert d.linear==d.angular==0
 
 def test_dashboard_fails_closed_if_control_thread_stops_with_old_advance_state():
  import threading,time
@@ -80,7 +52,7 @@ def test_range_cones_build_unknown_free_occupied_cells_and_frontiers():
  from realtime_depth_app.src.robot_mapping import ExplorationMap
  m=ExplorationMap()
  for _ in range(4):
-  for side in SIDES:m.observe((0,0,0),side,1.)
+  for side in ('front','left','rear','right'):m.observe((0,0,0),side,1.)  # Historical mapper, independent of live sensor configuration.
  assert m.logodds[m.cell(.5,0)]<-.3
  assert m.logodds[m.cell(1.08,0)]>.45
  assert m.logodds[m.cell(2.5,2.5)]==0

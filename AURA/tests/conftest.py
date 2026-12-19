@@ -263,6 +263,9 @@ def _isolated_settings(monkeypatch, tmp_path):
     monkeypatch.setenv("ROUTER_MODE", "llm")
     monkeypatch.setenv("RESPONSE_STRATEGY", "auto")
     monkeypatch.setenv("AURA_OFFLINE", "0")
+    # Existing router tests exercise the legacy backend explicitly; Codex is
+    # the application default and has its own mocked voice/MCP tests.
+    monkeypatch.setenv("AURA_AGENT_BACKEND", "legacy")
     monkeypatch.setenv("MEMORY_TURNS", "8")
     # MMS off by default so the existing suite never touches a real DB.
     monkeypatch.setenv("MEMORY_ENABLED", "0")

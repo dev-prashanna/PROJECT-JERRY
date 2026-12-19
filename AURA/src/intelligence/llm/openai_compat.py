@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import threading
 import time
-from typing import Any, Optional, Sequence
+from typing import Any, Iterator, Optional, Sequence
 
 from config.settings import LLMSettings, get_settings
 from src.intelligence.llm.base import (
@@ -23,6 +23,7 @@ from src.intelligence.llm.base import (
     LLMResult,
     build_model_chain,
     classify_provider_error,
+    iter_stream_chunks,
 )
 from src.utils.exceptions import AuthenticationError, CloudServiceError
 from src.utils.logger import get_logger
@@ -191,6 +192,65 @@ class OpenAICompatClient(BaseLLMClient):
         raise classify_provider_error(
             last_exc or CloudServiceError(f"{self.provider} request failed."), self.provider
         )
+
+    def stream_chat(
+        self,
+        messages: Sequence[dict[str, Any]],
+        *,
+        model: Optional[str] = None,
+        temperature: Optional[float] = None,
+        max_tokens: Optional[int] = None,
+        metrics: Optional[RequestMetrics] = None,
+        budget_s: Optional[float] = None,
+    ) -> Iterator[str]:
+        """Yield the reply chunk by chunk (SSE), falling back to ``chat()``."""
+        if self.offline:
+            raise CloudServiceError(
+                f"No API key configured for provider '{self.provider}'.",
+                hint="Set LLM_API_KEY (or the provider key env var) in AURA/.env.",
+            )
+        chain = [model] if model else self._model_chain
+        chain = [m for m in chain if m]
+        for idx, model_id in enumerate(chain):
+            kwargs: dict[str, Any] = {
+                "model": model_id,
+                "messages": list(messages),
+                "stream": True,
+            }
+            if temperature is not None:
+                kwargs["temperature"] = temperature
+            kwargs["max_tokens"] = max_tokens or self.settings.max_completion_tokens
+            got = False
+            if metrics:
+                metrics.start(f"{self.provider}_call")
+            try:
+                stream = self._get_client().chat.completions.create(**kwargs)
+                for text in iter_stream_chunks(stream):
+                    got = True
+                    yield text
+            except Exception as exc:  # noqa: BLE001 - normalised below
+                log.warning("streaming via %s failed (%s); falling back", model_id, exc)
+                if got:
+                    return  # partial reply already reached the caller
+                status = getattr(exc, "status_code", None)
+                if status in (400, 404) and idx < len(chain) - 1:
+                    continue  # try the next model in the chain
+                break  # let the blocking call below classify the error
+            finally:
+                if metrics:
+                    metrics.stop(f"{self.provider}_call")
+            if got:
+                return
+        result = self.chat(
+            messages,
+            model=model,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            metrics=metrics,
+            budget_s=budget_s,
+        )
+        if result.text:
+            yield result.text
 
     def ping(self) -> bool:
         try:

@@ -11,16 +11,24 @@
 
 ```bash
 cd AURA
-python3 -m pip install --user --break-system-packages -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+# For local camera, Whisper/Kokoro audio and the Qt desktop dashboard:
+python -m pip install -r requirements-desktop.txt
 ```
 
 Key packages: `torch` (CUDA build), `faster-whisper`, `transformers`,
 `hf-moondream`/`ctranslate2`, `kokoro`, `groq`, `PySide6`, `opencv-python`,
 `sounddevice`, `pytest`.
 
-> On this machine the system Python is PEP-668 managed, hence
-> `--user --break-system-packages`. Inside a plain venv, plain
-> `pip install -r requirements.txt` works.
+The core manifest supports text routing, SQLite memory and tests without
+downloading local model runtimes. The desktop manifest adds model, audio,
+camera and GUI dependencies. Install the appropriate PyTorch CUDA build for
+your machine before the desktop manifest if CUDA is required. Model weights
+are configured separately below; pip installation does not download them. A
+core-only smoke test is `MEMORY_ENABLED=0 CAMERA_ENABLED=0 python main.py
+--text hello --offline --no-speak --no-listen` (on one line).
 
 ## Weights
 

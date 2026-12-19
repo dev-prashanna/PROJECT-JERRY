@@ -10,6 +10,7 @@ the main thread; the CLI just prints.
 from __future__ import annotations
 
 import threading
+import math
 import time
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, Optional
@@ -325,6 +326,9 @@ class VQAPipeline:
             snap = self.camera.get_latest_frame(copy=True)
             if snap is None:
                 return False, "no camera frame available yet — start the camera"
+            age = time.time() - snap.timestamp
+            if not math.isfinite(age) or not -.1 <= age <= self.config.camera.max_frame_age_s:
+                return False, "live camera frame is stale — reconnect the camera"
 
         job = InferenceJob(
             job_id=self.worker.next_job_id(),

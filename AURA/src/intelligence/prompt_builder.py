@@ -25,6 +25,12 @@ Available tools (you may only use these names):
 - capture_frame             : take a snapshot without running a VLM question
 - get_camera_status         : report camera health
 - get_system_status         : report system/GPU/model status
+- get_phone_location        : read the phone's GPS coordinates, accuracy and fix age
+- set_phone_torch           : turn the phone's flashlight on or off
+- set_speaker_target        : send AURA's speech to the phone or the computer
+- set_duplex_mode           : pause/resume/enable/disable the always-on microphone
+- set_camera_view           : turn the depth-map view or face overlay on or off
+- stop_audio                : stop AURA's speech right now (player only)
 - repeat_last_response      : repeat the previous spoken answer
 - explain_limitation        : explain that AURA cannot do this yet
 - remember_fact             : store a durable fact the user explicitly asked AURA to remember
@@ -60,6 +66,25 @@ Routing rules:
    setting: report whether it is on or off from the status, never claim AURA
    can toggle it live.
 7. Never propose a tool that is not in the list. Never invent tools.
+8. For "where am I", "where are you", GPS or current geographic coordinates,
+   use intent "system_status", tool "get_phone_location", requires_camera=false.
+   Report missing permissions, missing fixes and stale fixes honestly; never
+   invent a street address from coordinates or treat GPS as indoor room position.
+9. Dashboard / hardware controls (all requires_camera=false, no VLM):
+   - flashlight or torch on/off -> intent "system_status", tool
+     "set_phone_torch", tool_arguments {"enabled": true|false}.
+   - where AURA's voice should play (phone vs computer speaker) -> intent
+     "system_status", tool "set_speaker_target", tool_arguments {"target":
+     "phone"|"computer"}.
+   - pause/resume/enable/disable the always-on microphone ("stop listening",
+     "resume listening", "is duplex on") -> intent "system_status", tool
+     "set_duplex_mode", tool_arguments {"mode":
+     "on"|"off"|"pause"|"resume"|"status"}.
+   - "stop talking", "be quiet", "shh" -> intent "system_status", tool
+     "stop_audio" (stops speech only; never cancels the task).
+   - show/hide the depth map or the face overlay -> intent "camera_control",
+     tool "set_camera_view", tool_arguments {"view": "depth"|"faces",
+     "enabled": true|false}.
 
 Memory routing rules (critical):
 - "Remember that my project is X" / "My name is Alex" (as an instruction to
@@ -188,6 +213,15 @@ def build_response_messages(
 
     parts: list[str] = []
     parts.append(f"USER QUESTION:\n{record.transcript.strip()}")
+
+    observation = (record.metadata or {}).get('face_observation')
+    if observation:
+        from src.perception.face_emotion_service import prompt_hint
+        hint = prompt_hint(observation)
+        if hint:
+            parts.append('RECENT VISUAL CUE:\n' + hint +
+                ' Treat this as uncertain; prefer the person’s words if they differ. '
+                'Choose a considerate reply tone and facial expression.')
 
     if record.plan:
         parts.append(f"INTERPRETED INTENT: {record.plan.intent.value}")

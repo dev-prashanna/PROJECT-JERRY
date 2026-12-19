@@ -56,17 +56,10 @@ def test_token_history_is_bounded_and_receipt_does_not_extend_it():
     assert gate.accept(command)[2] == deadline
 
 
-@pytest.mark.parametrize('side,value',[('front',math.nan),('rear',-math.inf),('left',.01),('right',5.)])
-def test_invalid_range_blocks_all_motion(side,value):
-    ranges={s:(1.,1.,10.,4.) for s in ('front','left','rear','right')}
-    ranges[side]=(value,1.,10.,4.)
-    assert collision_gate(.05,.1,ranges,1.1,10.1)[:2] == (0.,0.)
-
-
-def test_no_echo_does_not_override_a_blocked_pivot_corner():
-    ranges={s:(math.inf,1.,10.,4.) for s in ('front','left','rear','right')}
-    ranges['rear']=(.12,1.,10.,4.)
-    assert collision_gate(0.,.2,ranges,1.1,10.1)[:2] == (0.,0.)
+def test_camera_only_gate_rejects_invalid_motion_and_reverse():
+    assert collision_gate(math.nan,.1,{},1.1,10.1)[:2] == (0.,0.)
+    assert collision_gate(-.02,0.,{},1.1,10.1)[:2] == (0.,0.)
+    assert collision_gate(.03,.1,{},1.1,10.1)[:2] == (.03,.1)
 
 
 def test_downstream_token_uses_remaining_upstream_budget():
@@ -97,3 +90,8 @@ def test_same_host_deadline_never_restarts_validity_at_adapter_receipt():
 def test_forwarded_deadline_cannot_extend_receiver_token():
     gate,now,binding,command=fixture()
     assert gate.accept(command,maximum_deadline=1000.)[2]==pytest.approx(1.15)
+
+
+def test_camera_only_profile_does_not_require_range_data():
+    assert collision_gate(.03,0.,{},1.1,10.1)[:2]==(.03,0.)
+    assert collision_gate(0.,.3,{},1.1,10.1)[:2]==(0.,.3)

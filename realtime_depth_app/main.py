@@ -18,19 +18,19 @@ import cv2
 import numpy as np
 
 if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.anchor import AnchorError, ArucoAnchor
-from src.calibration import CalibrationError, load_profile
-from src.camera import list_cameras
-from src.config import AppConfig, ConfigError, load_config
-from src.depth_engine import DepthEngine, DepthResult
-from src.distance_estimator import DistanceEstimator, PointStore
-from src.geometry import GeometryError, Undistorter, load_intrinsics
-from src.performance import PerformanceMonitor
-from src.pipeline import Pipeline
-from src.temporal_filter import ScalarEMA
-from src.visualization import Renderer, draw_text_box, map_window_point, perf_lines_for
+from realtime_depth_app.src.anchor import AnchorError, ArucoAnchor
+from realtime_depth_app.src.calibration import CalibrationError, load_profile
+from realtime_depth_app.src.camera import list_cameras
+from realtime_depth_app.src.config import AppConfig, ConfigError, load_config
+from realtime_depth_app.src.depth_engine import DepthEngine, DepthResult
+from realtime_depth_app.src.distance_estimator import DistanceEstimator, PointStore
+from realtime_depth_app.src.geometry import GeometryError, Undistorter, load_intrinsics
+from realtime_depth_app.src.performance import PerformanceMonitor
+from realtime_depth_app.src.pipeline import Pipeline
+from realtime_depth_app.src.temporal_filter import ScalarEMA
+from realtime_depth_app.src.visualization import Renderer, draw_text_box, map_window_point, perf_lines_for
 
 HELP_TEXT = [
     "keys:  q quit | p pause | c clear points | m center | r reset",
@@ -43,6 +43,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Real-time Depth Anything V2 depth + distance inspection")
     p.add_argument("--config", default=None, help="path to config.yaml")
     p.add_argument("--camera", type=int, default=None, help="camera index override")
+    p.add_argument("--phone-camera", action="store_true", help="use the phone stream from project url.txt")
+    p.add_argument("--camera-url", default=None, help="phone viewer or stream URL")
+    p.add_argument("--camera-url-file", default=None, help="phone URL file")
     p.add_argument("--video", default=None, help="use a video file as source")
     p.add_argument("--image", default=None, help="use a still image as source (repeatable frames)")
     p.add_argument("--device", choices=["auto", "cuda", "cpu"], default=None)
@@ -58,6 +61,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def apply_overrides(cfg: AppConfig, args: argparse.Namespace) -> AppConfig:
+    if args.phone_camera or args.camera_url or args.camera_url_file:
+        cfg.source.type = "phone"
+        cfg.source.url = args.camera_url
+        cfg.source.url_file = str(Path(args.camera_url_file).resolve()) if args.camera_url_file else None
     if args.camera is not None:
         cfg.source.type = "camera"
         cfg.source.index = args.camera
@@ -112,6 +119,8 @@ class DepthApp:
         if intr_path is not None and intr_path.exists():
             try:
                 self.intrinsics = load_intrinsics(intr_path)
+                if cfg.geometry.undistort:
+                    self.undistorter = Undistorter(self.intrinsics)
             except GeometryError as exc:
                 print(f"[warn] ignoring intrinsics: {exc}", file=sys.stderr)
         self.anchor = None
@@ -173,14 +182,24 @@ class DepthApp:
         ]
 
     def _prepare_depth(self, depth_np: np.ndarray) -> np.ndarray:
+        self._ensure_undistorter(depth_np.shape)
         if self.undistorter is not None:
             return self.undistorter.apply_depth(depth_np)
         return depth_np
 
     def _prepare_frame(self, frame: np.ndarray) -> np.ndarray:
+        self._ensure_undistorter(frame.shape)
         if self.undistorter is not None:
             return self.undistorter.apply(frame)
         return frame
+
+    def _ensure_undistorter(self, shape) -> None:
+        if not self.cfg.geometry.undistort or self.intrinsics is None:
+            return
+        h, w = shape[:2]
+        if self.undistorter is None or (self.undistorter.intrinsics.width,
+                                       self.undistorter.intrinsics.height) != (w, h):
+            self.undistorter = Undistorter(self.intrinsics.scaled(w, h))
 
     def _measurements(self, frame: np.ndarray, depth_map: np.ndarray | None) -> dict:
         out = {"points": {}, "center": None, "anchor": None}
@@ -405,9 +424,7 @@ class DepthApp:
                 if got % max(1, n_frames // 5) == 0:
                     print(f"[headless] {got}/{n_frames} depth frames", flush=True)
         finally:
-            pass
-        time.sleep(0.2)
-        self.pipeline.stop()
+            self.pipeline.stop()
         if last_depth is None or last_frame is None:
             print("[headless] no frames/depth captured - is the camera connected?", file=sys.stderr)
             return 1
@@ -460,7 +477,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.benchmark:
-            from src.benchmark import run_benchmarks
+            from realtime_depth_app.src.benchmark import run_benchmarks
 
             run_benchmarks(cfg)
             return 0

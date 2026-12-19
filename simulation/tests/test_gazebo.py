@@ -21,7 +21,7 @@ def scene_pose():
 
 def main():
  rclpy.init();n=Node('vbmd_gazebo_integration_check');seen={};subs=[]
- topics=[('/camera/image_raw',Image),('/camera/camera_info',CameraInfo),('/joint_states',JointState),('/sim/cmd_vel_safe',Twist),('/clock',Clock)]+[('/ultrasonic/'+s,Range) for s in ['front','left','rear','right']]
+ topics=[('/camera/image_raw',Image),('/camera/camera_info',CameraInfo),('/joint_states',JointState),('/sim/cmd_vel_safe',Twist),('/clock',Clock)]+[('/ultrasonic/'+s,Range) for s in ['rear']]
  for topic,kind in topics:subs.append(n.create_subscription(kind,topic,lambda m,t=topic:seen.__setitem__(t,m),qos_profile_sensor_data))
  pub=n.create_publisher(Twist,'/cmd_vel',10)
  def spin_until(predicate,timeout=20):
@@ -37,7 +37,7 @@ def main():
   assert img.width==640 and img.height==480
   assert img.header.frame_id==info.header.frame_id=='camera_optical_frame'
   assert len(seen['/joint_states'].name)==4
-  for side in ['front','left','rear','right']:
+  for side in ['rear']:
    r=seen['/ultrasonic/'+side];assert r.radiation_type==Range.ULTRASOUND;assert r.header.frame_id==side+'_ultrasonic_frame';assert .2<r.field_of_view<.3
   array=np.frombuffer(img.data,np.uint8).reshape(img.height,img.step)[:,:img.width*3].reshape(img.height,img.width,3)
   assert array.std()>15
@@ -58,7 +58,7 @@ def main():
   assert '/scan' not in names and '/odom' not in names and '/sim/ground_truth/pose' not in names
   out=Path(__file__).resolve().parents[1]/'artifacts/gazebo';out.mkdir(exist_ok=True)
   cv2.imwrite(str(out/'esp32_camera.png'),array[:,:,::-1] if img.encoding=='rgb8' else array)
-  report={'engine':'Gazebo Harmonic 8.15.0','rgb_size':[img.width,img.height],'camera_frame':img.header.frame_id,'camera_intrinsics':list(info.k),'wheel_joints':list(seen['/joint_states'].name),'ultrasound_topics':4,'forward_distance_m':distance,'command_watchdog_stopped':True,'stopped_drift_m':drift,'settled_base_height_m':later[2],'no_navigation_odometry_lidar_or_groundtruth':True,'scene_poses_used_only_for_test_evaluation':True,'ranges_m':{s:seen['/ultrasonic/'+s].range for s in ['front','left','rear','right']}}
+  report={'engine':'Gazebo Harmonic 8.15.0','rgb_size':[img.width,img.height],'camera_frame':img.header.frame_id,'camera_intrinsics':list(info.k),'wheel_joints':list(seen['/joint_states'].name),'ultrasound_topics':1,'forward_distance_m':distance,'command_watchdog_stopped':True,'stopped_drift_m':drift,'settled_base_height_m':later[2],'no_navigation_odometry_lidar_or_groundtruth':True,'scene_poses_used_only_for_test_evaluation':True,'ranges_m':{s:seen['/ultrasonic/'+s].range for s in ['rear']}}
   (out/'integration_check.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))
  finally:
   pub.publish(Twist());n.destroy_node();rclpy.shutdown()

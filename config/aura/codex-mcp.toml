@@ -1,0 +1,6 @@
+# Add this block to ~/.codex/config.toml for AURA and the physical robot HTTP tools.
+[mcp_servers.aura]
+command = "/bin/bash"
+args = ["/home/prashanna/Documents/PROJECT VBMD/run_aura_mcp.sh"]
+startup_timeout_sec = 20
+tool_timeout_sec = 330

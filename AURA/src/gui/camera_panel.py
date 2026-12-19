@@ -8,10 +8,11 @@ beside the RGB preview, and the latest depth map is handed to the VLM.
 
 from __future__ import annotations
 
+import time
 from typing import Any, Optional
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSplitter, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QSplitter, QVBoxLayout, QWidget
 
 from src.gui.bridge import frame_to_pixmap
 
@@ -27,6 +28,11 @@ class CameraPanel(QFrame):
         self._latest_pixmap = None
         self._depth_pixmap = None
         self._depth = None
+        self._depth_frame_id = None
+        self._depth_frame_count = 0
+        self._depth_fps = 0.0
+        self._depth_fps_start = time.monotonic()
+        self._last_preview_id = None
 
         self.setObjectName("CameraPanel")
         self.setStyleSheet(
@@ -79,15 +85,30 @@ class CameraPanel(QFrame):
         layout.addWidget(self._splitter, 1)
         layout.addWidget(self.warn)
 
+        from src.gui.robot_navigation import RoverNavigator
+        import os
+        self.navigator = RoverNavigator(None, os.environ.get('VBMD_ROBOT_URL', 'http://192.168.1.89'))
+        controls = QHBoxLayout()
+        self.nav_start = QPushButton('Start rover navigation')
+        self.nav_stop = QPushButton('STOP rover')
+        self.nav_status = QLabel('Navigation stopped')
+        self.nav_start.clicked.connect(self.navigator.start)
+        self.nav_stop.clicked.connect(self.navigator.stop)
+        controls.addWidget(self.nav_start)
+        controls.addWidget(self.nav_stop)
+        layout.addLayout(controls)
+        layout.addWidget(self.nav_status)
+
         self._depth_service = None
         self._depth_loading = False
         self._init_depth()
+        self.navigator.depth_service = self._depth_service
 
         self._face_overlay = None
         self._init_face_overlay()
 
         self._timer = QTimer(self)
-        self._timer.setInterval(66)  # ~15 fps preview
+        self._timer.setInterval(66)  # responsive preview without repainting every incoming frame
         self._timer.timeout.connect(self.refresh)
         self._timer.start()
 
@@ -125,7 +146,8 @@ class CameraPanel(QFrame):
         try:
             from src.perception.face_overlay_service import get_face_overlay_service
 
-            self._face_overlay = get_face_overlay_service(cam, face_service)
+            face_fps = 5.0 if getattr(cam.settings, 'source', '') == 'phone' else 10.0
+            self._face_overlay = get_face_overlay_service(cam, face_service, max_fps=face_fps)
             self._face_overlay.start()
         except Exception as exc:  # noqa: BLE001 - the overlay is cosmetic
             print(f"[CameraPanel] face overlay disabled: {exc}")
@@ -152,6 +174,10 @@ class CameraPanel(QFrame):
         if frame is None:
             self.view.setText("waiting for frames…")
             return
+        if frame.frame_id == self._last_preview_id:
+            self._refresh_depth(frame)
+            return
+        self._last_preview_id = frame.frame_id
 
         image = self._annotated(frame)
         self._latest_pixmap = frame_to_pixmap(image, self.view.width() or 320, self.view.height() or 240)
@@ -160,7 +186,7 @@ class CameraPanel(QFrame):
 
         faces = ""
         overlay = self._face_overlay.latest() if self._face_overlay else None
-        if overlay is not None and overlay.faces and overlay.drawable():
+        if overlay is not None and self._face_overlay.running and overlay.faces and overlay.drawable():
             matched = sum(1 for f in overlay.faces if f.matched)
             faces = f" · {len(overlay.faces)} face(s)"
             if matched:
@@ -190,7 +216,7 @@ class CameraPanel(QFrame):
 
     def _annotated(self, frame: Any) -> Any:
         """Preview image with face boxes + names stamped on (best effort)."""
-        if self._face_overlay is None:
+        if self._face_overlay is None or not self._face_overlay.running:
             return frame.image
         overlay = self._face_overlay.latest()
         if overlay is None or not overlay.faces or not overlay.drawable():
@@ -206,6 +232,11 @@ class CameraPanel(QFrame):
         """Pull the newest colourized depth map and render it beside RGB."""
         if self._depth_service is None:
             return
+        if not self._depth_service.running:
+            # The view can be toggled at runtime ("hide the depth map").
+            self.depth_view.setText("depth off")
+            self.depth_meta.setText("")
+            return
         st = self._depth_service.status()
         if not st.get("loaded") and not self._depth_loading:
             self._depth_loading = True
@@ -216,15 +247,37 @@ class CameraPanel(QFrame):
                 self.depth_view.setText(f"depth error:\n{st['last_error'][:60]}")
             return
         self._depth = depth
-        self._depth_pixmap = frame_to_pixmap(
-            depth.viz, self.depth_view.width() or 320, self.depth_view.height() or 240
-        )
-        if not self._depth_pixmap.isNull():
-            self.depth_view.setPixmap(self._depth_pixmap)
+        if depth.frame_id != self._depth_frame_id:
+            self._depth_frame_id = depth.frame_id
+            grid = self.navigator.preview(depth)
+            self._depth_frame_count += 1
+            elapsed = time.monotonic() - self._depth_fps_start
+            if elapsed >= 1.0:
+                self._depth_fps = self._depth_frame_count / elapsed
+                self._depth_frame_count = 0
+                self._depth_fps_start = time.monotonic()
+            import cv2
+            overlay = depth.viz.copy()
+            h, w = overlay.shape[:2]
+            for index, (left, right, label) in enumerate(((.06,.34,'LEFT'),(.34,.66,'CENTER'),(.66,.94,'RIGHT'))):
+                x1, x2 = int(left*w), int(right*w)
+                color = (55,220,55) if grid.usable and index == grid.chosen else (220,220,220)
+                cv2.rectangle(overlay, (x1,int(.20*h)), (x2,int(.70*h)), color, 2)
+                score = f'{grid.costs[index]:.2f}' if grid.usable else '?'
+                cv2.putText(overlay, f'{label} {score}', (x1+4,int(.20*h)+20),
+                            cv2.FONT_HERSHEY_SIMPLEX, .4, color, 1, cv2.LINE_AA)
+            self._depth_pixmap = frame_to_pixmap(
+                overlay, self.depth_view.width() or 320, self.depth_view.height() or 240
+            )
+            if not self._depth_pixmap.isNull():
+                self.depth_view.setPixmap(self._depth_pixmap)
         self.depth_meta.setText(
-            f"depth {depth.inference_ms:.0f}ms · {depth.convention} · "
+            f"depth {self._depth_fps:.1f} fps · {depth.inference_ms:.0f}ms · {st.get('device', '')} · "
             f"age {depth.age_s:.2f}s"
         )
+        state, grid = self.navigator.snapshot()
+        scores = ' | '.join(f'{v:.2f}' for v in grid.costs) if grid.usable else 'waiting for usable depth'
+        self.nav_status.setText(f'{state} · grid L/C/R: {scores}')
 
     # ------------------------------------------------------------------
     @property
@@ -234,6 +287,7 @@ class CameraPanel(QFrame):
 
     def shutdown(self) -> None:
         self._timer.stop()
+        self.navigator.close()
         if self._depth_service is not None:
             try:
                 self._depth_service.stop()

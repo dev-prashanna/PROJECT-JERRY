@@ -250,7 +250,7 @@ class STTSettings:
     microphone_device: str = field(default_factory=lambda: _get("MICROPHONE_DEVICE", "default"))
     vad_enabled: bool = field(default_factory=lambda: _get_bool("VAD_ENABLED", True))
     vad_threshold: float = field(default_factory=lambda: _get_float("VAD_THRESHOLD", 0.5))
-    silence_timeout_s: float = field(default_factory=lambda: _get_float("SILENCE_TIMEOUT", 1.2))
+    silence_timeout_s: float = field(default_factory=lambda: _get_float("SILENCE_TIMEOUT", 1.3))
     max_utterance_s: float = field(default_factory=lambda: _get_float("MAX_UTTERANCE_SECONDS", 15.0))
     min_utterance_s: float = field(default_factory=lambda: _get_float("MIN_UTTERANCE_SECONDS", 0.35))
     language: str = field(default_factory=lambda: _get("STT_LANGUAGE", "en"))
@@ -258,6 +258,9 @@ class STTSettings:
 
 @dataclass(frozen=True)
 class CameraSettings:
+    source: str = field(default_factory=lambda: _get("CAMERA_SOURCE", "camera"))
+    url: str = field(default_factory=lambda: _get("CAMERA_URL", ""))
+    url_file: str = field(default_factory=lambda: _get("CAMERA_URL_FILE", str(WORKSPACE_ROOT / "url.txt")))
     device_index: int = field(default_factory=lambda: _get_int("CAMERA_INDEX", 0))
     width: int = field(default_factory=lambda: _get_int("CAMERA_WIDTH", 640))
     height: int = field(default_factory=lambda: _get_int("CAMERA_HEIGHT", 480))
@@ -270,6 +273,7 @@ class CameraSettings:
     )
     max_frame_age_s: float = field(default_factory=lambda: _get_float("CAMERA_MAX_FRAME_AGE_S", 1.5))
     enabled: bool = field(default_factory=lambda: _get_bool("CAMERA_ENABLED", True))
+    face_emotion_enabled: bool = field(default_factory=lambda: _get_bool("FACE_EMOTION_ENABLED", True))
 
 
 @dataclass(frozen=True)
@@ -327,6 +331,8 @@ class DepthSettings:
 
 @dataclass(frozen=True)
 class TTSSettings:
+    phone_face_emotions: bool = field(default_factory=lambda: _get_bool("TTS_PHONE_FACE_EMOTIONS", True))
+    output_target: str = field(default_factory=lambda: _get("TTS_OUTPUT_TARGET", "auto"))
     model_path: str = field(
         default_factory=lambda: _get("TTS_MODEL_PATH", str(_find_model_dir("kokoro-82M", list(KOKORO_SEARCH)) or KOKORO_SEARCH[0]))
     )
@@ -461,6 +467,8 @@ class MemorySettings:
 
 @dataclass(frozen=True)
 class OrchestratorSettings:
+    agent_backend: str = field(default_factory=lambda: _get("AURA_AGENT_BACKEND", "codex"))
+    codex_timeout_s: float = field(default_factory=lambda: _get_float("AURA_CODEX_TIMEOUT_S", 120.0))
     interaction_mode: str = field(default_factory=lambda: _get("INTERACTION_MODE", "ptt"))
     router_mode: str = field(default_factory=lambda: _get("ROUTER_MODE", "llm"))
     response_strategy: str = field(default_factory=lambda: _get("RESPONSE_STRATEGY", "auto"))
@@ -473,6 +481,14 @@ class OrchestratorSettings:
     memory_turns: int = field(default_factory=lambda: _get_int("MEMORY_TURNS", 8))
     persist_history: bool = field(default_factory=lambda: _get_bool("PERSIST_HISTORY", False))
     wake_word: str = field(default_factory=lambda: _get("WAKE_WORD", "hey robot"))
+    #: Always-on microphone with barge-in (full duplex). Off keeps push-to-talk.
+    duplex_enabled: bool = field(default_factory=lambda: _get_bool("DUPLEX_ENABLED", False))
+    #: Proactive "glance and remark" after a long silence (duplex only).
+    curiosity_enabled: bool = field(default_factory=lambda: _get_bool("CURIOSITY_ENABLED", True))
+    #: Seconds of inactivity before an idle-curiosity remark is attempted.
+    curiosity_interval_s: float = field(
+        default_factory=lambda: _get_float("CURIOSITY_INTERVAL_S", 180.0)
+    )
 
 
 @dataclass(frozen=True)

@@ -1,21 +1,23 @@
-# AURA — Multimodal Voice Assistant for Robotics
+# JERRY — Multimodal Voice Assistant for Robotics
 
-AURA is a hybrid voice assistant that listens (Whisper STT), reasons (Groq LLM
-router + local fallbacks), sees (Moondream-2 VLM), and speaks (Kokoro-82M TTS)
+JERRY is a hybrid voice assistant that listens (Whisper STT), reasons (Codex
+with AURA MCP tools), sees (Moondream-2 VLM), and speaks (Kokoro-82M TTS)
 — orchestrated by a bounded, observable state machine and presented through a
 PySide6 dashboard.
 
 ```
-mic ─► Whisper ─► Intent router ─┬─ general ─► Groq LLM ─► response ─► Kokoro ─► speakers
- (STT)         (Groq or local)   │
-                                 └─ visual ─► camera snapshot ─► Moondream ─► grounded response
+mic ─► Whisper ─► Codex ─► AURA MCP tools ─► response ─► Kokoro ─► speakers
+                         │
+                         └─ camera · faces · objects · depth · memory · robot
 ```
 
 ## Quick start
 
+The desktop camera panel includes a left, center and right depth grid and an explicitly started rover navigator. It uses fresh relative depth to rank directions, requires both filtered and raw front ultrasonic distance of at least 60 cm before a 120 ms forward pulse, and stops after 0.6 seconds of cumulative turns without a confirmed forward path. The ESP32 IR sensor independently blocks forward travel. The navigator stays stopped until **Start rover navigation** is pressed; **STOP rover** requests an immediate stop. Set `VBMD_ROBOT_URL` to the rover address before launching. `LLM_RESPONSE_TEMPERATURE` controls the configurable LLM spoken reply path; the Codex reply backend uses prompt guidance instead of a temperature parameter.
+
 ```bash
 cd AURA
-pip install --user --break-system-packages -r requirements.txt   # see docs/SETUP.md
+pip install -r requirements.txt -r requirements-desktop.txt   # inside a venv; see docs/SETUP.md
 cp .env.example .env                                              # add GROQ_API_KEY
 python3 main.py --demo --no-speak          # scripted acceptance run
 python3 main.py --text "What do you see?"  # one text turn
@@ -112,3 +114,45 @@ python3 -m pytest tests/ -q          # 170 tests, ~7 s, no GPU/network needed
 
 See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for camera, CUDA,
 audio-device and Groq-key issues.
+
+## Phone face and main LLM
+
+Run `../run_phone_jerry.sh` from this directory, or `./run_phone_jerry.sh` from the
+workspace root. In the dashboard choose **Phone speaker**, keep **Speak replies**
+and **LLM expressions** enabled, and type or speak to Jerry. The configured main
+reply LLM selects emotion, intensity and blush in the same request as its answer;
+Kokoro generates the voice and phoneme mouth timing. The phone applies both using
+its audio playback position. Metadata stays out of the transcript and memory.
+Missing/invalid model emotion falls back to local text rules.
+
+**Camera emotion** uses a local ONNX classifier on recent front-camera face
+crops. A short, uncertain expression cue reaches the same reply request and
+can influence its words, tone and animated face. It runs on a separate CPU
+worker; see the [facial-expression guide](docs/FACE_EMOTION.md).
+
+The **Phone & face** panel shows connection, front/rear camera, live expression,
+playback, and the last reply's expression source. It includes manual face, blush,
+blink/wink/reset controls and **Test LLM reply**, which uses the normal conversation
+flow. No separate MCP process is needed for dashboard speech. See the
+[complete phone face guide](../phone_camera/FACE.md).
+
+## Local Codex control
+
+The GUI also starts a private Unix socket bridge for the AURA MCP server and `aura-ctl` CLI. See [AURA local control bridge](aura_mcp/README.md) for commands, memory semantics and the Codex registration block.
+
+AURA defaults to routing locally transcribed speech and typed messages through
+the installed Codex CLI. Codex uses its current CLI model
+configuration and can call the AURA MCP camera, depth, robot and memory tools.
+The final reply returns through the existing conversation panel and Kokoro TTS
+path. The call runs on AURA's pipeline worker, so the Qt event loop remains
+responsive. `AURA_AGENT_BACKEND=legacy` keeps the earlier router and generator.
+The Codex agent may only enroll a pending face after the current speaker states
+their own name; unknown visual samples expire after two minutes.
+
+Memory now has four structured compartments: persons, objects, places/scenes,
+and knowledge. AURA MCP exposes `memory_search_compartment` and an upsert tool
+for each compartment, a compartment deletion tool, and vision identification
+and pending enrollment tools. The memory panel can delete compartment records.
+Image references are saved under the private memory asset directory only after
+enrollment. Embedding search compares vectors only within the same model and
+dimension; text-only knowledge and scene records use the local hash embedder.

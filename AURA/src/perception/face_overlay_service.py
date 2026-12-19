@@ -44,6 +44,8 @@ class FaceOverlay:
     captured_at: float
     source_age_s: float
     faces: list[FaceBox]
+    # Exact-frame crops for the optional emotion worker; never saved to disk.
+    face_crops_rgb: tuple[Any, ...] = ()
 
     @property
     def age_s(self) -> float:
@@ -132,6 +134,7 @@ class FaceOverlayService:
             self._last_frame_id = frame.frame_id
             try:
                 boxes = self._detect(frame.image)
+                crops = tuple(_face_crop_rgb(frame.image, box.bbox_xyxy) for box in boxes)
             except Exception as exc:  # noqa: BLE001 - never kill the preview
                 self.last_error = str(exc)
                 log.warning("face overlay failed: %s", exc)
@@ -144,6 +147,7 @@ class FaceOverlayService:
                     captured_at=time.monotonic(),
                     source_age_s=frame.age_s,
                     faces=boxes,
+                    face_crops_rgb=crops,
                 )
             self.frames_processed += 1
             self.last_error = None
@@ -169,6 +173,20 @@ class FaceOverlayService:
                 )
             )
         return boxes
+
+
+def _face_crop_rgb(image_bgr, bbox_xyxy):
+    """Copy a padded face crop from the exact detection frame for ONNX."""
+    import numpy as np
+
+    h, w = image_bgr.shape[:2]
+    x1, y1, x2, y2 = (int(v) for v in bbox_xyxy)
+    pad_x, pad_y = int((x2 - x1) * .08), int((y2 - y1) * .08)
+    x1, y1 = max(0, x1 - pad_x), max(0, y1 - pad_y)
+    x2, y2 = min(w, x2 + pad_x), min(h, y2 + pad_y)
+    if x2 <= x1 or y2 <= y1:
+        return np.empty((0, 0, 3), dtype=np.uint8)
+    return np.ascontiguousarray(image_bgr[y1:y2, x1:x2, ::-1])
 
 
 # ---------------------------------------------------------------------------
@@ -236,8 +254,10 @@ def get_face_overlay_service(
 
 
 def stop_face_overlay_service(camera: Any, timeout_s: float = 2.0) -> None:
+    """Stop the overlay worker bound to ``camera`` (singleton kept, so the
+    GUI's reference stays valid and the view can be re-enabled later)."""
     key = id(camera)
     with _SERVICES_LOCK:
-        svc = _SERVICES.pop(key, None)
+        svc = _SERVICES.get(key)
     if svc is not None:
         svc.stop(timeout_s=timeout_s)

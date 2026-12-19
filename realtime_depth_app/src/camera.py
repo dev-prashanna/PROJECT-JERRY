@@ -269,7 +269,40 @@ class ImageSource(BaseSource):
         pass
 
 
+class PhoneSource(BaseSource):
+    """Fresh phone frames with their original local receive timestamps."""
+
+    name = "phone"
+
+    def __init__(self, cfg: AppConfig) -> None:
+        from phone_camera.reader import PhoneCamera, DEFAULT_URL_FILE
+        self._reader = PhoneCamera(cfg.source.url,
+            url_file=cfg.resolve(cfg.source.url_file) or DEFAULT_URL_FILE).start()
+        self._last_id = None
+
+    @property
+    def is_live(self) -> bool:
+        return True
+
+    @property
+    def reconnectable(self) -> bool:
+        return True
+
+    def read(self) -> Frame | None:
+        try:
+            frame = self._reader.read(timeout=0.25, max_age=1.0, after_id=self._last_id)
+        except TimeoutError:
+            return None
+        self._last_id = frame.frame_id
+        return Frame(id=frame.frame_id, image=frame.bgr, t_capture=frame.timestamp)
+
+    def release(self) -> None:
+        self._reader.close()
+
+
 def create_source(cfg: AppConfig) -> BaseSource:
+    if cfg.source.type == "phone":
+        return PhoneSource(cfg)
     if cfg.source.type == "camera":
         return CameraSource(cfg)
     if cfg.source.type == "video":

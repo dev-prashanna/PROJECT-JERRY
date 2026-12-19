@@ -1,0 +1,43 @@
+{
+  "name": "captured_room",
+  "units": "metres",
+  "scale_status": "estimated_not_measured",
+  "method": "Manual interpretation of 13 photos and a 12.49 second pan; parametric geometry with photo-derived surface textures. Not a photogrammetric survey.",
+  "room": {"width": 3.8, "depth": 3.5, "height": 2.75, "wall_thickness": 0.12},
+  "axes": "+X towards wardrobes, +Y towards desk wall, +Z up; origin at room centre on floor",
+  "objects": {
+    "bed": {"xy": [-1.16, -0.13], "size": [1.35, 2.05, 0.46]},
+    "desk": {"xy": [-0.05, 1.39], "size": [1.48, 0.64, 0.77]},
+    "bookcase": {"xy": [-1.18, 1.55], "size": [0.68, 0.36, 1.12]},
+    "chair": {"xy": [-0.03, 0.73], "yaw": -0.17},
+    "heater": {"xy": [-0.43, 1.04], "size": [0.26, 0.20, 0.51]},
+    "wooden_wardrobe": {"xy": [1.59, 0.50], "size": [0.58, 2.02, 2.10]},
+    "metal_cabinet": {"xy": [1.62, -1.14], "size": [0.50, 0.91, 1.70]},
+    "bag": {"xy": [1.45, -0.61], "size": [0.27, 0.12, 0.49]},
+    "bedside": {"xy": [-1.27, -1.48], "size": [0.56, 0.43, 0.66]},
+    "window_bench": {"xy": [0.10, -1.57], "size": [1.12, 0.28, 0.42]},
+    "rug": {"xy": [0.27, -0.48], "size": [1.60, 1.72, 0.004]},
+    "door": {"x": 1.14, "width": 0.78, "height": 2.12, "closed": true}
+  },
+  "spawn": {"xyz": [0.18, -0.35, 0.008], "yaw": 1.5707963267948966, "clearance_radius": 0.23},
+  "navigation": {"resolution": 0.025, "robot_radius": 0.18, "collision_height_band": [0.01, 0.23]},
+  "assumptions": [
+    "Every metric dimension and position is estimated; no measured reference was supplied.",
+    "The bed runs along the left curtain wall, with its ornate headboard towards the bedside cabinet.",
+    "Desk and bookcase share the wall with the closed door; wardrobes occupy the perpendicular right wall.",
+    "Two curtain-covered walls and a low window bench are visible. Hidden windows are not reconstructed.",
+    "Ceiling and hidden back faces are inferred. Ceiling is collision-only for an open roof view.",
+    "Doors, furniture, fabric, chair and heater are static. Heater is unpowered; mirror is a diffuse approximation.",
+    "The rug is a flat visual decal over continuous floor collision; no simulated cloth or carpet pile.",
+    "Collisions retain desk and chair underclearance instead of filling their entire bounding boxes.",
+    "Wall and floor friction are provisional, not measured material properties.",
+    "Small wires and unseen clutter are omitted. This environment alone does not train a policy."
+  ],
+  "evidence": {
+    "overview": ["IMG_20261213_122310.jpg", "IMG_20261213_122312.jpg", "IMG_20261213_122314.jpg", "IMG_20261213_122316.jpg"],
+    "desk_bed_chair": ["IMG_20261213_122330.jpg", "IMG_20261213_122332.jpg"],
+    "wardrobes_floor": ["IMG_20261213_122338.jpg", "IMG_20261213_122341.jpg", "IMG_20261213_122346.jpg", "IMG_20261213_122348.jpg"],
+    "curtains_bedside_bed": ["IMG_20261213_122353.jpg", "IMG_20261213_122355.jpg", "IMG_20261213_122359.jpg"],
+    "video": "VID_20261213_122407.mp4", "video_seconds": 12.4924666667
+  }
+}

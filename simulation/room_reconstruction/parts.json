@@ -1,0 +1,3593 @@
+[
+  {
+    "name": "floor",
+    "xyz": [
+      0,
+      0,
+      -0.06
+    ],
+    "size": [
+      4.04,
+      3.74,
+      0.12
+    ],
+    "color": [
+      0.25,
+      0.29,
+      0.14
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "floor_pattern",
+    "xyz": [
+      0,
+      0,
+      0.0005
+    ],
+    "size": [
+      3.8,
+      3.5,
+      0.001
+    ],
+    "color": [
+      1,
+      1,
+      1
+    ],
+    "kind": "quad",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": "floor_tile"
+  },
+  {
+    "name": "wall_west",
+    "xyz": [
+      -1.96,
+      0,
+      1.375
+    ],
+    "size": [
+      0.12,
+      3.5,
+      2.75
+    ],
+    "color": [
+      0.72,
+      0.39,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "wall_east",
+    "xyz": [
+      1.96,
+      0,
+      1.375
+    ],
+    "size": [
+      0.12,
+      3.5,
+      2.75
+    ],
+    "color": [
+      0.72,
+      0.39,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "wall_south",
+    "xyz": [
+      0,
+      -1.81,
+      1.375
+    ],
+    "size": [
+      4.04,
+      0.12,
+      2.75
+    ],
+    "color": [
+      0.72,
+      0.39,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "wall_north_left",
+    "xyz": [
+      -0.575,
+      1.81,
+      1.375
+    ],
+    "size": [
+      2.65,
+      0.12,
+      2.75
+    ],
+    "color": [
+      0.72,
+      0.39,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "wall_north_right",
+    "xyz": [
+      1.7149999999999999,
+      1.81,
+      1.375
+    ],
+    "size": [
+      0.3700000000000001,
+      0.12,
+      2.75
+    ],
+    "color": [
+      0.72,
+      0.39,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "door_lintel",
+    "xyz": [
+      1.14,
+      1.81,
+      2.435
+    ],
+    "size": [
+      0.78,
+      0.12,
+      0.6299999999999999
+    ],
+    "color": [
+      0.72,
+      0.39,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "closed_door",
+    "xyz": [
+      1.14,
+      1.765,
+      1.06
+    ],
+    "size": [
+      0.78,
+      0.045,
+      2.12
+    ],
+    "color": [
+      0.43,
+      0.21,
+      0.07
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "door_panel_0.52",
+    "xyz": [
+      1.14,
+      1.738,
+      0.52
+    ],
+    "size": [
+      0.65,
+      0.02,
+      0.73
+    ],
+    "color": [
+      0.3,
+      0.14,
+      0.045
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "door_panel_1.55",
+    "xyz": [
+      1.14,
+      1.738,
+      1.55
+    ],
+    "size": [
+      0.65,
+      0.02,
+      0.73
+    ],
+    "color": [
+      0.3,
+      0.14,
+      0.045
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "door_handle",
+    "xyz": [
+      1.4399999999999997,
+      1.69,
+      1.02
+    ],
+    "size": [
+      0.09,
+      0.045,
+      0.025
+    ],
+    "color": [
+      0.5,
+      0.54,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "ceiling_collision",
+    "xyz": [
+      0,
+      0,
+      2.79
+    ],
+    "size": [
+      4.04,
+      3.74,
+      0.08
+    ],
+    "color": [
+      0.88,
+      0.84,
+      0.7
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": false,
+    "texture": null
+  },
+  {
+    "name": "skirting_w",
+    "xyz": [
+      -1.891,
+      0,
+      0.075
+    ],
+    "size": [
+      0.018,
+      3.5,
+      0.15
+    ],
+    "color": [
+      0.65,
+      0.65,
+      0.58
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "skirting_e",
+    "xyz": [
+      1.891,
+      0,
+      0.075
+    ],
+    "size": [
+      0.018,
+      3.5,
+      0.15
+    ],
+    "color": [
+      0.65,
+      0.65,
+      0.58
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "skirting_s",
+    "xyz": [
+      0,
+      -1.741,
+      0.075
+    ],
+    "size": [
+      3.8,
+      0.018,
+      0.15
+    ],
+    "color": [
+      0.65,
+      0.65,
+      0.58
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "skirting_n",
+    "xyz": [
+      0,
+      1.741,
+      0.075
+    ],
+    "size": [
+      3.8,
+      0.018,
+      0.15
+    ],
+    "color": [
+      0.65,
+      0.65,
+      0.58
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "west_curtains",
+    "xyz": [
+      -1.875,
+      -0.15,
+      1.55
+    ],
+    "size": [
+      3.12,
+      2.3,
+      0.001
+    ],
+    "color": [
+      1,
+      1,
+      1
+    ],
+    "kind": "quad",
+    "rpy": [
+      1.5707963267948966,
+      0,
+      1.5707963267948966
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": "curtain"
+  },
+  {
+    "name": "south_curtains",
+    "xyz": [
+      0.15,
+      -1.725,
+      1.55
+    ],
+    "size": [
+      3.25,
+      2.3,
+      0.001
+    ],
+    "color": [
+      1,
+      1,
+      1
+    ],
+    "kind": "quad",
+    "rpy": [
+      1.5707963267948966,
+      0,
+      3.141592653589793
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": "curtain"
+  },
+  {
+    "name": "curtain_rod_west",
+    "xyz": [
+      -1.855,
+      0,
+      2.65
+    ],
+    "size": [
+      0.025,
+      3.38,
+      0.025
+    ],
+    "color": [
+      0.5,
+      0.54,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "curtain_rod_south",
+    "xyz": [
+      0,
+      -1.705,
+      2.65
+    ],
+    "size": [
+      3.65,
+      0.025,
+      0.025
+    ],
+    "color": [
+      0.5,
+      0.54,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "central_rug",
+    "xyz": [
+      0.27,
+      -0.48,
+      0.002
+    ],
+    "size": [
+      1.6,
+      1.72,
+      0.001
+    ],
+    "color": [
+      1,
+      1,
+      1
+    ],
+    "kind": "quad",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": "rug"
+  },
+  {
+    "name": "bed_base",
+    "xyz": [
+      -1.16,
+      -0.13,
+      0.23
+    ],
+    "size": [
+      1.35,
+      2.05,
+      0.46
+    ],
+    "color": [
+      0.61,
+      0.34,
+      0.1
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "bed_mattress",
+    "xyz": [
+      -1.16,
+      -0.13,
+      0.53
+    ],
+    "size": [
+      1.3050000000000002,
+      2.005,
+      0.14
+    ],
+    "color": [
+      0.24,
+      0.59,
+      0.72
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "bed_headboard",
+    "xyz": [
+      -1.16,
+      -1.1349999999999998,
+      0.61
+    ],
+    "size": [
+      1.4000000000000001,
+      0.09,
+      1.02
+    ],
+    "color": [
+      0.43,
+      0.21,
+      0.07
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "bed_headboard_top",
+    "xyz": [
+      -1.16,
+      -1.1599999999999997,
+      1.13
+    ],
+    "size": [
+      1.4300000000000002,
+      0.08,
+      0.055
+    ],
+    "color": [
+      0.61,
+      0.34,
+      0.1
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "headboard_spindle_-1.735",
+    "xyz": [
+      -1.7349999999999999,
+      -1.1899999999999997,
+      0.88
+    ],
+    "size": [
+      0.035,
+      0.035,
+      0.4
+    ],
+    "color": [
+      0.61,
+      0.34,
+      0.1
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "headboard_spindle_-1.543",
+    "xyz": [
+      -1.5433333333333332,
+      -1.1899999999999997,
+      0.88
+    ],
+    "size": [
+      0.035,
+      0.035,
+      0.4
+    ],
+    "color": [
+      0.61,
+      0.34,
+      0.1
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "headboard_spindle_-1.352",
+    "xyz": [
+      -1.3516666666666666,
+      -1.1899999999999997,
+      0.88
+    ],
+    "size": [
+      0.035,
+      0.035,
+      0.4
+    ],
+    "color": [
+      0.61,
+      0.34,
+      0.1
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "headboard_spindle_-1.160",
+    "xyz": [
+      -1.16,
+      -1.1899999999999997,
+      0.88
+    ],
+    "size": [
+      0.035,
+      0.035,
+      0.4
+    ],
+    "color": [
+      0.61,
+      0.34,
+      0.1
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "headboard_spindle_-0.968",
+    "xyz": [
+      -0.9683333333333333,
+      -1.1899999999999997,
+      0.88
+    ],
+    "size": [
+      0.035,
+      0.035,
+      0.4
+    ],
+    "color": [
+      0.61,
+      0.34,
+      0.1
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "headboard_spindle_-0.777",
+    "xyz": [
+      -0.7766666666666666,
+      -1.1899999999999997,
+      0.88
+    ],
+    "size": [
+      0.035,
+      0.035,
+      0.4
+    ],
+    "color": [
+      0.61,
+      0.34,
+      0.1
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "headboard_spindle_-0.585",
+    "xyz": [
+      -0.5849999999999999,
+      -1.1899999999999997,
+      0.88
+    ],
+    "size": [
+      0.035,
+      0.035,
+      0.4
+    ],
+    "color": [
+      0.61,
+      0.34,
+      0.1
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "bed_pillow",
+    "xyz": [
+      -1.16,
+      -0.78,
+      0.65
+    ],
+    "size": [
+      0.9855,
+      0.34,
+      0.17
+    ],
+    "color": [
+      0.78,
+      0.78,
+      0.65
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "folded_yellow_blanket",
+    "xyz": [
+      -1.16,
+      -0.91,
+      0.75
+    ],
+    "size": [
+      1.0530000000000002,
+      0.18,
+      0.1
+    ],
+    "color": [
+      0.77,
+      0.56,
+      0.12
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "bed_clothing",
+    "xyz": [
+      -0.98,
+      -0.28,
+      0.65
+    ],
+    "size": [
+      0.39,
+      0.35,
+      0.12
+    ],
+    "color": [
+      0.1,
+      0.13,
+      0.08
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "bed_storage_front",
+    "xyz": [
+      -0.4829999999999999,
+      -0.13,
+      0.25
+    ],
+    "size": [
+      2.01,
+      0.35,
+      0.001
+    ],
+    "color": [
+      1,
+      1,
+      1
+    ],
+    "kind": "quad",
+    "rpy": [
+      1.5707963267948966,
+      0,
+      1.5707963267948966
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": "bed_drawers"
+  },
+  {
+    "name": "desk_top",
+    "xyz": [
+      -0.05,
+      1.39,
+      0.745
+    ],
+    "size": [
+      1.48,
+      0.64,
+      0.05
+    ],
+    "color": [
+      0.61,
+      0.34,
+      0.1
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "desk_leg_-0.6699999999999999_-0.26",
+    "xyz": [
+      -0.72,
+      1.13,
+      0.36
+    ],
+    "size": [
+      0.065,
+      0.065,
+      0.72
+    ],
+    "color": [
+      0.43,
+      0.21,
+      0.07
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "desk_leg_-0.6699999999999999_0.26",
+    "xyz": [
+      -0.72,
+      1.65,
+      0.36
+    ],
+    "size": [
+      0.065,
+      0.065,
+      0.72
+    ],
+    "color": [
+      0.43,
+      0.21,
+      0.07
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "desk_leg_0.6699999999999999_-0.26",
+    "xyz": [
+      0.6199999999999999,
+      1.13,
+      0.36
+    ],
+    "size": [
+      0.065,
+      0.065,
+      0.72
+    ],
+    "color": [
+      0.43,
+      0.21,
+      0.07
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "desk_leg_0.6699999999999999_0.26",
+    "xyz": [
+      0.6199999999999999,
+      1.65,
+      0.36
+    ],
+    "size": [
+      0.065,
+      0.065,
+      0.72
+    ],
+    "color": [
+      0.43,
+      0.21,
+      0.07
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "desk_drawer_pedestal",
+    "xyz": [
+      0.49999999999999994,
+      1.39,
+      0.43
+    ],
+    "size": [
+      0.34,
+      0.595,
+      0.54
+    ],
+    "color": [
+      0.43,
+      0.21,
+      0.07
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "desk_back_apron",
+    "xyz": [
+      -0.05,
+      1.67,
+      0.49
+    ],
+    "size": [
+      1.4,
+      0.04,
+      0.43
+    ],
+    "color": [
+      0.43,
+      0.21,
+      0.07
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "desk_drawer_0.26",
+    "xyz": [
+      0.49999999999999994,
+      1.067,
+      0.26
+    ],
+    "size": [
+      0.3,
+      0.02,
+      0.15
+    ],
+    "color": [
+      0.61,
+      0.34,
+      0.1
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "desk_drawer_handle_0.26",
+    "xyz": [
+      0.49999999999999994,
+      1.045,
+      0.26
+    ],
+    "size": [
+      0.09,
+      0.025,
+      0.017
+    ],
+    "color": [
+      0.035,
+      0.035,
+      0.04
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "desk_drawer_0.44",
+    "xyz": [
+      0.49999999999999994,
+      1.067,
+      0.44
+    ],
+    "size": [
+      0.3,
+      0.02,
+      0.15
+    ],
+    "color": [
+      0.61,
+      0.34,
+      0.1
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "desk_drawer_handle_0.44",
+    "xyz": [
+      0.49999999999999994,
+      1.045,
+      0.44
+    ],
+    "size": [
+      0.09,
+      0.025,
+      0.017
+    ],
+    "color": [
+      0.035,
+      0.035,
+      0.04
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "desk_drawer_0.62",
+    "xyz": [
+      0.49999999999999994,
+      1.067,
+      0.62
+    ],
+    "size": [
+      0.3,
+      0.02,
+      0.15
+    ],
+    "color": [
+      0.61,
+      0.34,
+      0.1
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "desk_drawer_handle_0.62",
+    "xyz": [
+      0.49999999999999994,
+      1.045,
+      0.62
+    ],
+    "size": [
+      0.09,
+      0.025,
+      0.017
+    ],
+    "color": [
+      0.035,
+      0.035,
+      0.04
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "monitor_base",
+    "xyz": [
+      -0.27,
+      1.41,
+      0.788
+    ],
+    "size": [
+      0.28,
+      0.17,
+      0.035
+    ],
+    "color": [
+      0.035,
+      0.035,
+      0.04
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "monitor_stand",
+    "xyz": [
+      -0.27,
+      1.46,
+      0.93
+    ],
+    "size": [
+      0.035,
+      0.035,
+      0.28
+    ],
+    "color": [
+      0.5,
+      0.54,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "monitor_frame",
+    "xyz": [
+      -0.27,
+      1.4749999999999999,
+      1.13
+    ],
+    "size": [
+      0.62,
+      0.045,
+      0.37
+    ],
+    "color": [
+      0.035,
+      0.035,
+      0.04
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "monitor_screen",
+    "xyz": [
+      -0.27,
+      1.45,
+      1.13
+    ],
+    "size": [
+      0.585,
+      0.002,
+      0.332
+    ],
+    "color": [
+      0.075,
+      0.06,
+      0.2
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "keyboard",
+    "xyz": [
+      -0.25,
+      1.2,
+      0.788
+    ],
+    "size": [
+      0.43,
+      0.13,
+      0.025
+    ],
+    "color": [
+      0.035,
+      0.035,
+      0.04
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "laptop_base",
+    "xyz": [
+      0.37,
+      1.3499999999999999,
+      0.782
+    ],
+    "size": [
+      0.29,
+      0.23,
+      0.022
+    ],
+    "color": [
+      0.5,
+      0.54,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "laptop_screen",
+    "xyz": [
+      0.37,
+      1.45,
+      0.89
+    ],
+    "size": [
+      0.29,
+      0.023,
+      0.21
+    ],
+    "color": [
+      0.035,
+      0.035,
+      0.04
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "monitor_line_0",
+    "xyz": [
+      -0.39999999999999997,
+      1.4469999999999998,
+      1.26
+    ],
+    "size": [
+      0.16,
+      0.001,
+      0.004
+    ],
+    "color": [
+      0.42,
+      0.32,
+      0.54
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "monitor_line_1",
+    "xyz": [
+      -0.38499999999999995,
+      1.4469999999999998,
+      1.238
+    ],
+    "size": [
+      0.215,
+      0.001,
+      0.004
+    ],
+    "color": [
+      0.42,
+      0.32,
+      0.54
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "monitor_line_2",
+    "xyz": [
+      -0.37,
+      1.4469999999999998,
+      1.216
+    ],
+    "size": [
+      0.27,
+      0.001,
+      0.004
+    ],
+    "color": [
+      0.42,
+      0.32,
+      0.54
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "monitor_line_3",
+    "xyz": [
+      -0.39999999999999997,
+      1.4469999999999998,
+      1.194
+    ],
+    "size": [
+      0.325,
+      0.001,
+      0.004
+    ],
+    "color": [
+      0.42,
+      0.32,
+      0.54
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "monitor_line_4",
+    "xyz": [
+      -0.38499999999999995,
+      1.4469999999999998,
+      1.172
+    ],
+    "size": [
+      0.16,
+      0.001,
+      0.004
+    ],
+    "color": [
+      0.42,
+      0.32,
+      0.54
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "monitor_line_5",
+    "xyz": [
+      -0.37,
+      1.4469999999999998,
+      1.15
+    ],
+    "size": [
+      0.215,
+      0.001,
+      0.004
+    ],
+    "color": [
+      0.42,
+      0.32,
+      0.54
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "monitor_line_6",
+    "xyz": [
+      -0.39999999999999997,
+      1.4469999999999998,
+      1.1280000000000001
+    ],
+    "size": [
+      0.27,
+      0.001,
+      0.004
+    ],
+    "color": [
+      0.42,
+      0.32,
+      0.54
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "monitor_line_7",
+    "xyz": [
+      -0.38499999999999995,
+      1.4469999999999998,
+      1.106
+    ],
+    "size": [
+      0.325,
+      0.001,
+      0.004
+    ],
+    "color": [
+      0.42,
+      0.32,
+      0.54
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "monitor_line_8",
+    "xyz": [
+      -0.37,
+      1.4469999999999998,
+      1.084
+    ],
+    "size": [
+      0.16,
+      0.001,
+      0.004
+    ],
+    "color": [
+      0.42,
+      0.32,
+      0.54
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "monitor_line_9",
+    "xyz": [
+      -0.39999999999999997,
+      1.4469999999999998,
+      1.062
+    ],
+    "size": [
+      0.215,
+      0.001,
+      0.004
+    ],
+    "color": [
+      0.42,
+      0.32,
+      0.54
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "monitor_line_10",
+    "xyz": [
+      -0.38499999999999995,
+      1.4469999999999998,
+      1.04
+    ],
+    "size": [
+      0.27,
+      0.001,
+      0.004
+    ],
+    "color": [
+      0.42,
+      0.32,
+      0.54
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "monitor_line_11",
+    "xyz": [
+      -0.37,
+      1.4469999999999998,
+      1.018
+    ],
+    "size": [
+      0.325,
+      0.001,
+      0.004
+    ],
+    "color": [
+      0.42,
+      0.32,
+      0.54
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "bookcase",
+    "xyz": [
+      -1.18,
+      1.55,
+      0.56
+    ],
+    "size": [
+      0.68,
+      0.36,
+      1.12
+    ],
+    "color": [
+      0.43,
+      0.21,
+      0.07
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "bookcase_front",
+    "xyz": [
+      -1.18,
+      1.368,
+      0.9100000000000001
+    ],
+    "size": [
+      0.635,
+      0.32,
+      0.001
+    ],
+    "color": [
+      1,
+      1,
+      1
+    ],
+    "kind": "quad",
+    "rpy": [
+      1.5707963267948966,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": "bookcase"
+  },
+  {
+    "name": "bookcase_lower_cabinet",
+    "xyz": [
+      -1.18,
+      1.3650000000000002,
+      0.23
+    ],
+    "size": [
+      0.64,
+      0.02,
+      0.42
+    ],
+    "color": [
+      0.61,
+      0.34,
+      0.1
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "shelf_book_0",
+    "xyz": [
+      -1.46,
+      1.358,
+      0.6
+    ],
+    "size": [
+      0.033,
+      0.025,
+      0.16
+    ],
+    "color": [
+      0.25,
+      0.37,
+      0.4
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "shelf_book_1",
+    "xyz": [
+      -1.413,
+      1.358,
+      0.6125
+    ],
+    "size": [
+      0.033,
+      0.025,
+      0.185
+    ],
+    "color": [
+      0.6,
+      0.5,
+      0.33
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "shelf_book_2",
+    "xyz": [
+      -1.3659999999999999,
+      1.358,
+      0.625
+    ],
+    "size": [
+      0.033,
+      0.025,
+      0.21000000000000002
+    ],
+    "color": [
+      0.32,
+      0.25,
+      0.2
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "shelf_book_3",
+    "xyz": [
+      -1.319,
+      1.358,
+      0.6375000000000001
+    ],
+    "size": [
+      0.033,
+      0.025,
+      0.23500000000000001
+    ],
+    "color": [
+      0.25,
+      0.37,
+      0.4
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "shelf_book_4",
+    "xyz": [
+      -1.272,
+      1.358,
+      0.6
+    ],
+    "size": [
+      0.033,
+      0.025,
+      0.16
+    ],
+    "color": [
+      0.6,
+      0.5,
+      0.33
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "shelf_book_5",
+    "xyz": [
+      -1.225,
+      1.358,
+      0.6125
+    ],
+    "size": [
+      0.033,
+      0.025,
+      0.185
+    ],
+    "color": [
+      0.32,
+      0.25,
+      0.2
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "shelf_book_6",
+    "xyz": [
+      -1.178,
+      1.358,
+      0.625
+    ],
+    "size": [
+      0.033,
+      0.025,
+      0.21000000000000002
+    ],
+    "color": [
+      0.25,
+      0.37,
+      0.4
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "shelf_book_7",
+    "xyz": [
+      -1.131,
+      1.358,
+      0.6375000000000001
+    ],
+    "size": [
+      0.033,
+      0.025,
+      0.23500000000000001
+    ],
+    "color": [
+      0.6,
+      0.5,
+      0.33
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "shelf_book_8",
+    "xyz": [
+      -1.084,
+      1.358,
+      0.6
+    ],
+    "size": [
+      0.033,
+      0.025,
+      0.16
+    ],
+    "color": [
+      0.32,
+      0.25,
+      0.2
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "shelf_book_9",
+    "xyz": [
+      -1.037,
+      1.358,
+      0.6125
+    ],
+    "size": [
+      0.033,
+      0.025,
+      0.185
+    ],
+    "color": [
+      0.25,
+      0.37,
+      0.4
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "shelf_book_10",
+    "xyz": [
+      -0.99,
+      1.358,
+      0.625
+    ],
+    "size": [
+      0.033,
+      0.025,
+      0.21000000000000002
+    ],
+    "color": [
+      0.6,
+      0.5,
+      0.33
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "shelf_book_11",
+    "xyz": [
+      -0.943,
+      1.358,
+      0.6375000000000001
+    ],
+    "size": [
+      0.033,
+      0.025,
+      0.23500000000000001
+    ],
+    "color": [
+      0.32,
+      0.25,
+      0.2
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "book_stack_0",
+    "xyz": [
+      -1.2999999999999998,
+      1.55,
+      1.145
+    ],
+    "size": [
+      0.28,
+      0.24,
+      0.026
+    ],
+    "color": [
+      0.63,
+      0.62,
+      0.53
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "book_stack_1",
+    "xyz": [
+      -1.0399999999999998,
+      1.55,
+      1.173
+    ],
+    "size": [
+      0.28,
+      0.24,
+      0.026
+    ],
+    "color": [
+      0.655,
+      0.62,
+      0.53
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "book_stack_2",
+    "xyz": [
+      -1.2999999999999998,
+      1.55,
+      1.201
+    ],
+    "size": [
+      0.28,
+      0.24,
+      0.026
+    ],
+    "color": [
+      0.68,
+      0.62,
+      0.53
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "book_stack_3",
+    "xyz": [
+      -1.0399999999999998,
+      1.55,
+      1.229
+    ],
+    "size": [
+      0.28,
+      0.24,
+      0.026
+    ],
+    "color": [
+      0.7050000000000001,
+      0.62,
+      0.53
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "book_stack_4",
+    "xyz": [
+      -1.2999999999999998,
+      1.55,
+      1.2570000000000001
+    ],
+    "size": [
+      0.28,
+      0.24,
+      0.026
+    ],
+    "color": [
+      0.73,
+      0.62,
+      0.53
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "chair_pedestal",
+    "xyz": [
+      -0.03,
+      0.73,
+      0.21
+    ],
+    "size": [
+      0.065,
+      0.065,
+      0.34
+    ],
+    "color": [
+      0.5,
+      0.54,
+      0.52
+    ],
+    "kind": "cylinder",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "chair_seat",
+    "xyz": [
+      -0.03,
+      0.73,
+      0.48
+    ],
+    "size": [
+      0.48,
+      0.45,
+      0.09
+    ],
+    "color": [
+      0.035,
+      0.035,
+      0.04
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      -0.17
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "chair_back",
+    "xyz": [
+      -0.06,
+      0.5,
+      0.79
+    ],
+    "size": [
+      0.44,
+      0.09,
+      0.62
+    ],
+    "color": [
+      0.035,
+      0.035,
+      0.04
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      -0.1,
+      -0.17
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "chair_arm_-1",
+    "xyz": [
+      -0.30500000000000005,
+      0.73,
+      0.64
+    ],
+    "size": [
+      0.055,
+      0.33,
+      0.055
+    ],
+    "color": [
+      0.48,
+      0.47,
+      0.42
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "chair_arm_support_-1",
+    "xyz": [
+      -0.28,
+      0.63,
+      0.55
+    ],
+    "size": [
+      0.035,
+      0.035,
+      0.2
+    ],
+    "color": [
+      0.5,
+      0.54,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "chair_arm_1",
+    "xyz": [
+      0.24500000000000002,
+      0.73,
+      0.64
+    ],
+    "size": [
+      0.055,
+      0.33,
+      0.055
+    ],
+    "color": [
+      0.48,
+      0.47,
+      0.42
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "chair_arm_support_1",
+    "xyz": [
+      0.22,
+      0.63,
+      0.55
+    ],
+    "size": [
+      0.035,
+      0.035,
+      0.2
+    ],
+    "color": [
+      0.5,
+      0.54,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "chair_spoke_0",
+    "xyz": [
+      0.12,
+      0.73,
+      0.065
+    ],
+    "size": [
+      0.33,
+      0.035,
+      0.035
+    ],
+    "color": [
+      0.5,
+      0.54,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0.0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "chair_caster_0",
+    "xyz": [
+      0.27,
+      0.73,
+      0.036
+    ],
+    "size": [
+      0.065,
+      0.065,
+      0.07
+    ],
+    "color": [
+      0.035,
+      0.035,
+      0.04
+    ],
+    "kind": "cylinder",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "chair_spoke_1",
+    "xyz": [
+      0.016352549156242117,
+      0.8726584774442729,
+      0.065
+    ],
+    "size": [
+      0.33,
+      0.035,
+      0.035
+    ],
+    "color": [
+      0.5,
+      0.54,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      1.2566370614359172
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "chair_caster_1",
+    "xyz": [
+      0.06270509831248423,
+      1.015316954888546,
+      0.036
+    ],
+    "size": [
+      0.065,
+      0.065,
+      0.07
+    ],
+    "color": [
+      0.035,
+      0.035,
+      0.04
+    ],
+    "kind": "cylinder",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "chair_spoke_2",
+    "xyz": [
+      -0.15135254915624208,
+      0.818167787843871,
+      0.065
+    ],
+    "size": [
+      0.33,
+      0.035,
+      0.035
+    ],
+    "color": [
+      0.5,
+      0.54,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      2.5132741228718345
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "chair_caster_2",
+    "xyz": [
+      -0.2727050983124842,
+      0.9063355756877419,
+      0.036
+    ],
+    "size": [
+      0.065,
+      0.065,
+      0.07
+    ],
+    "color": [
+      0.035,
+      0.035,
+      0.04
+    ],
+    "kind": "cylinder",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "chair_spoke_3",
+    "xyz": [
+      -0.15135254915624213,
+      0.6418322121561291,
+      0.065
+    ],
+    "size": [
+      0.33,
+      0.035,
+      0.035
+    ],
+    "color": [
+      0.5,
+      0.54,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      3.7699111843077517
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "chair_caster_3",
+    "xyz": [
+      -0.27270509831248424,
+      0.553664424312258,
+      0.036
+    ],
+    "size": [
+      0.065,
+      0.065,
+      0.07
+    ],
+    "color": [
+      0.035,
+      0.035,
+      0.04
+    ],
+    "kind": "cylinder",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "chair_spoke_4",
+    "xyz": [
+      0.016352549156242083,
+      0.5873415225557269,
+      0.065
+    ],
+    "size": [
+      0.33,
+      0.035,
+      0.035
+    ],
+    "color": [
+      0.5,
+      0.54,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      5.026548245743669
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "chair_caster_4",
+    "xyz": [
+      0.06270509831248416,
+      0.4446830451114539,
+      0.036
+    ],
+    "size": [
+      0.065,
+      0.065,
+      0.07
+    ],
+    "color": [
+      0.035,
+      0.035,
+      0.04
+    ],
+    "kind": "cylinder",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "heater_unpowered",
+    "xyz": [
+      -0.43,
+      1.04,
+      0.255
+    ],
+    "size": [
+      0.26,
+      0.2,
+      0.51
+    ],
+    "color": [
+      0.43,
+      0.4,
+      0.32
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "heater_grille",
+    "xyz": [
+      -0.43,
+      0.937,
+      0.255
+    ],
+    "size": [
+      0.19,
+      0.008,
+      0.32
+    ],
+    "color": [
+      0.2,
+      0.15,
+      0.09
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "wooden_wardrobe",
+    "xyz": [
+      1.59,
+      0.5,
+      1.0675000000000001
+    ],
+    "size": [
+      0.58,
+      2.02,
+      2.065
+    ],
+    "color": [
+      0.61,
+      0.34,
+      0.1
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "wooden_wardrobe_front",
+    "xyz": [
+      1.298,
+      0.5,
+      1.0675000000000001
+    ],
+    "size": [
+      2.02,
+      2.065,
+      0.001
+    ],
+    "color": [
+      1,
+      1,
+      1
+    ],
+    "kind": "quad",
+    "rpy": [
+      1.5707963267948966,
+      0,
+      -1.5707963267948966
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": "wardrobe"
+  },
+  {
+    "name": "wooden_wardrobe_top_bedding_0",
+    "xyz": [
+      1.59,
+      0.5,
+      2.17
+    ],
+    "size": [
+      0.5599999999999999,
+      1.7978,
+      0.12
+    ],
+    "color": [
+      0.72,
+      0.64,
+      0.61
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "wooden_wardrobe_top_bedding_1",
+    "xyz": [
+      1.59,
+      0.5,
+      2.27
+    ],
+    "size": [
+      0.5599999999999999,
+      1.7978,
+      0.12
+    ],
+    "color": [
+      0.59,
+      0.47,
+      0.48
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "metal_cabinet",
+    "xyz": [
+      1.62,
+      -1.14,
+      0.895
+    ],
+    "size": [
+      0.5,
+      0.91,
+      1.6099999999999999
+    ],
+    "color": [
+      0.5,
+      0.54,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "metal_cabinet_front",
+    "xyz": [
+      1.368,
+      -1.14,
+      0.895
+    ],
+    "size": [
+      0.91,
+      1.6099999999999999,
+      0.001
+    ],
+    "color": [
+      1,
+      1,
+      1
+    ],
+    "kind": "quad",
+    "rpy": [
+      1.5707963267948966,
+      0,
+      -1.5707963267948966
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": "metal_cabinet"
+  },
+  {
+    "name": "cabinet_foot_-0.19_-0.385",
+    "xyz": [
+      1.4300000000000002,
+      -1.525,
+      0.045
+    ],
+    "size": [
+      0.04,
+      0.04,
+      0.09
+    ],
+    "color": [
+      0.5,
+      0.54,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "cabinet_foot_0.19_-0.385",
+    "xyz": [
+      1.81,
+      -1.525,
+      0.045
+    ],
+    "size": [
+      0.04,
+      0.04,
+      0.09
+    ],
+    "color": [
+      0.5,
+      0.54,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "cabinet_foot_-0.19_0.385",
+    "xyz": [
+      1.4300000000000002,
+      -0.7549999999999999,
+      0.045
+    ],
+    "size": [
+      0.04,
+      0.04,
+      0.09
+    ],
+    "color": [
+      0.5,
+      0.54,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "cabinet_foot_0.19_0.385",
+    "xyz": [
+      1.81,
+      -0.7549999999999999,
+      0.045
+    ],
+    "size": [
+      0.04,
+      0.04,
+      0.09
+    ],
+    "color": [
+      0.5,
+      0.54,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "metal_cabinet_top_bedding_0",
+    "xyz": [
+      1.62,
+      -1.14,
+      1.77
+    ],
+    "size": [
+      0.48,
+      0.8099000000000001,
+      0.12
+    ],
+    "color": [
+      0.72,
+      0.64,
+      0.61
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "metal_cabinet_top_bedding_1",
+    "xyz": [
+      1.62,
+      -1.14,
+      1.87
+    ],
+    "size": [
+      0.48,
+      0.8099000000000001,
+      0.12
+    ],
+    "color": [
+      0.59,
+      0.47,
+      0.48
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "bag",
+    "xyz": [
+      1.45,
+      -0.61,
+      0.245
+    ],
+    "size": [
+      0.27,
+      0.12,
+      0.49
+    ],
+    "color": [
+      0.035,
+      0.035,
+      0.04
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "bedside",
+    "xyz": [
+      -1.27,
+      -1.48,
+      0.33
+    ],
+    "size": [
+      0.56,
+      0.43,
+      0.66
+    ],
+    "color": [
+      0.61,
+      0.34,
+      0.1
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "bedside_drawer_0.19",
+    "xyz": [
+      -1.27,
+      -1.257,
+      0.19
+    ],
+    "size": [
+      0.51,
+      0.02,
+      0.2
+    ],
+    "color": [
+      0.43,
+      0.21,
+      0.07
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "bedside_knob_0.19",
+    "xyz": [
+      -1.27,
+      -1.24,
+      0.19
+    ],
+    "size": [
+      0.025,
+      0.03,
+      0.025
+    ],
+    "color": [
+      0.5,
+      0.54,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "bedside_drawer_0.43",
+    "xyz": [
+      -1.27,
+      -1.257,
+      0.43
+    ],
+    "size": [
+      0.51,
+      0.02,
+      0.2
+    ],
+    "color": [
+      0.43,
+      0.21,
+      0.07
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "bedside_knob_0.43",
+    "xyz": [
+      -1.27,
+      -1.24,
+      0.43
+    ],
+    "size": [
+      0.025,
+      0.03,
+      0.025
+    ],
+    "color": [
+      0.5,
+      0.54,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "window_bench",
+    "xyz": [
+      0.1,
+      -1.57,
+      0.21
+    ],
+    "size": [
+      1.12,
+      0.28,
+      0.42
+    ],
+    "color": [
+      0.61,
+      0.34,
+      0.1
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "bench_books_0",
+    "xyz": [
+      0.32,
+      -1.57,
+      0.438
+    ],
+    "size": [
+      0.28,
+      0.2,
+      0.03
+    ],
+    "color": [
+      0.68,
+      0.62,
+      0.43
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "bench_books_1",
+    "xyz": [
+      0.32,
+      -1.57,
+      0.473
+    ],
+    "size": [
+      0.28,
+      0.2,
+      0.03
+    ],
+    "color": [
+      0.68,
+      0.52,
+      0.43
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "bench_books_2",
+    "xyz": [
+      0.32,
+      -1.57,
+      0.508
+    ],
+    "size": [
+      0.28,
+      0.2,
+      0.03
+    ],
+    "color": [
+      0.68,
+      0.42,
+      0.43
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": false,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "floor_fan_base",
+    "xyz": [
+      1.42,
+      1.59,
+      0.035
+    ],
+    "size": [
+      0.24,
+      0.2,
+      0.07
+    ],
+    "color": [
+      0.59,
+      0.72,
+      0.7
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "floor_fan_stand",
+    "xyz": [
+      1.42,
+      1.59,
+      0.18
+    ],
+    "size": [
+      0.05,
+      0.05,
+      0.25
+    ],
+    "color": [
+      0.5,
+      0.54,
+      0.52
+    ],
+    "kind": "box",
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  },
+  {
+    "name": "floor_fan_head",
+    "xyz": [
+      1.42,
+      1.5750000000000002,
+      0.32
+    ],
+    "size": [
+      0.25,
+      0.25,
+      0.1
+    ],
+    "color": [
+      0.4,
+      0.68,
+      0.7
+    ],
+    "kind": "cylinder",
+    "rpy": [
+      1.5707963267948966,
+      0,
+      0
+    ],
+    "collision": true,
+    "visual": true,
+    "texture": null
+  }
+]

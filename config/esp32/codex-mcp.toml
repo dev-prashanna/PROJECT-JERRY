@@ -1,0 +1,8 @@
+[mcp_servers.esp32_robot]
+command = "/bin/bash"
+args = ["/home/prashanna/Documents/PROJECT VBMD/run_esp32_mcp.sh"]
+startup_timeout_sec = 20
+tool_timeout_sec = 30
+
+[mcp_servers.esp32_robot.env]
+ESP32_ROBOT_URL = "http://192.168.1.89"

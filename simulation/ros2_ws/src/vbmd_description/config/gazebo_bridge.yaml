@@ -18,6 +18,11 @@
   ros_type_name: sensor_msgs/msg/Image
   gz_type_name: gz.msgs.Image
   direction: GZ_TO_ROS
+- ros_topic_name: /camera/depth_metric
+  gz_topic_name: /camera/depth_metric
+  ros_type_name: sensor_msgs/msg/Image
+  gz_type_name: gz.msgs.Image
+  direction: GZ_TO_ROS
 - ros_topic_name: /camera/camera_info
   gz_topic_name: /camera/camera_info
   ros_type_name: sensor_msgs/msg/CameraInfo
@@ -38,23 +43,3 @@
   ros_type_name: geometry_msgs/msg/Twist
   gz_type_name: gz.msgs.Twist
   direction: ROS_TO_GZ
-- ros_topic_name: /sim/sonar_rays/front
-  gz_topic_name: /sim/sonar_rays/front
-  ros_type_name: sensor_msgs/msg/LaserScan
-  gz_type_name: gz.msgs.LaserScan
-  direction: GZ_TO_ROS
-- ros_topic_name: /sim/sonar_rays/left
-  gz_topic_name: /sim/sonar_rays/left
-  ros_type_name: sensor_msgs/msg/LaserScan
-  gz_type_name: gz.msgs.LaserScan
-  direction: GZ_TO_ROS
-- ros_topic_name: /sim/sonar_rays/rear
-  gz_topic_name: /sim/sonar_rays/rear
-  ros_type_name: sensor_msgs/msg/LaserScan
-  gz_type_name: gz.msgs.LaserScan
-  direction: GZ_TO_ROS
-- ros_topic_name: /sim/sonar_rays/right
-  gz_topic_name: /sim/sonar_rays/right
-  ros_type_name: sensor_msgs/msg/LaserScan
-  gz_type_name: gz.msgs.LaserScan
-  direction: GZ_TO_ROS

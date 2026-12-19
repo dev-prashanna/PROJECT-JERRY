@@ -31,3 +31,25 @@ def test_untrusted_pose_cannot_supply_progress():
     progress=MissionProgress(0.)
     assert progress.update(snapshot(),0.)
     assert not progress.update(snapshot(x=.5,ready=False),21.)
+
+
+def test_goal_churn_does_not_prove_progress():
+    progress=MissionProgress(0.)
+    for second in range(21):
+        s=snapshot();s['goal_id']=second
+        assert progress.update(s,second)
+    s=snapshot();s['goal_id']=21
+    assert not progress.update(s,21.)
+
+
+def test_recovery_translation_and_short_segments_keep_distance_continuity():
+    from jerry.progress import MeasuredTravel
+    travel=MeasuredTravel()
+    for tick in range(100):
+        travel.update((tick*.01,0.),tick*.1,0,tick%4!=3)
+    assert .9<travel.distance<=.99
+    before=travel.distance
+    travel.update((10.,0.),10.,1,True)
+    assert travel.distance==before
+    travel.update((20.,0.),10.,1,True)
+    assert travel.distance==before  # duplicate acquisition stamp

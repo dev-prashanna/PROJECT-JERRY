@@ -29,10 +29,21 @@ class PlaybackJob:
     sample_rate: int
     tag: str = ""
     on_done: Optional[Any] = None
+    generation: int = 0
+    performance: Optional[dict] = None
 
 
 class AudioPlayer:
-    def __init__(self, device: Optional[int] = None, queue_size: int = 4):
+    def __init__(self, device: Optional[int] = None, queue_size: int = 4,
+                 phone_client=None, output_target: str = "computer"):
+        if output_target not in {"phone", "computer"}:
+            raise ValueError('Speech output must be phone or computer')
+        self._phone_client = phone_client
+        self._output_target = output_target
+        self._phone_cancel = threading.Event()
+        self._phone_upload_lock = threading.Lock()
+        self._phone_base = None
+        self._generation = 0
         self._device = device if device is not None else -1
         self._queue: "queue.Queue[Optional[PlaybackJob]]" = queue.Queue(maxsize=queue_size)
         self._thread: Optional[threading.Thread] = None
@@ -61,7 +72,8 @@ class AudioPlayer:
                 self._queue.task_done()
                 break
             try:
-                self._play_job(job)
+                if job.generation == self._generation:
+                    self._play_job(job)
             except Exception as exc:  # noqa: BLE001
                 self._last_error = str(exc)
                 log.warning("playback failed: %s", exc)
@@ -69,6 +81,9 @@ class AudioPlayer:
                 self._queue.task_done()
 
     def _play_job(self, job: PlaybackJob) -> None:
+        if self._output_target == "phone":
+            self._play_phone_job(job)
+            return
         audio = np.asarray(job.audio, dtype=np.float32)
         if audio.size == 0:
             if job.on_done:
@@ -147,6 +162,79 @@ class AudioPlayer:
         return False
 
     # -- public API ------------------------------------------------------
+    @property
+    def output_target(self) -> str:
+        return self._output_target
+
+    def set_output_target(self, target: str) -> None:
+        if target not in {"phone", "computer"}:
+            raise ValueError('Speech output must be phone or computer')
+        self.stop()
+        self._output_target = target
+
+    def _play_phone_job(self, job: PlaybackJob) -> None:
+        with self._lock:
+            if job.generation != self._generation:
+                return
+            self._playing = True
+            self._started_at = time.perf_counter()
+            self._phone_cancel.clear()
+        ok = False
+        try:
+            if self._phone_client is None:
+                raise RuntimeError('Phone speaker is not configured')
+            audio = np.asarray(job.audio, dtype=np.float32)
+            if audio.size == 0:
+                ok = True
+                return
+            if audio.ndim == 2:
+                audio = audio.mean(axis=0) if audio.shape[0] <= 8 else audio.mean(axis=1)
+            # Pin this utterance to one app session, including cancellation.
+            base = self._phone_client.base_url()
+            with self._phone_upload_lock:
+                self._phone_base = base
+                if self._phone_cancel.is_set():
+                    return
+                if job.performance is not None:
+                    state = self._phone_client.play_speech(audio, job.sample_rate, job.performance, base=base)
+                else:
+                    state = self._phone_client.play_audio(audio, job.sample_rate, base=base)
+            identity = state['audio_id']
+            deadline = time.monotonic() + audio.size / job.sample_rate + 8
+            while not self._phone_cancel.is_set():
+                if state.get('audio_id') != identity:
+                    raise RuntimeError('Phone speech was interrupted')
+                if state.get('audio_state') == 'completed':
+                    if state.get('audio_route') != 'phone_speaker':
+                        raise RuntimeError('Phone speaker routing was not confirmed')
+                    ok = True
+                    self._chunks_played += 1
+                    self._last_error = None
+                    break
+                if state.get('audio_state') in {'failed', 'stopped'}:
+                    raise RuntimeError(state.get('audio_error') or 'Phone playback stopped')
+                if time.monotonic() >= deadline:
+                    raise TimeoutError('Phone did not confirm speech completion')
+                if self._phone_cancel.wait(0.12):
+                    break
+                state = self._phone_client.status(base=base)
+        except Exception as exc:
+            self._last_error = str(exc)
+            log.warning('phone playback failed: %s', exc)
+        finally:
+            if not ok and self._phone_base is not None:
+                try:
+                    self._phone_client.stop_audio(base=self._phone_base)
+                except Exception:
+                    pass
+            self._phone_base = None
+            self._playing = False
+            if job.on_done:
+                try:
+                    job.on_done(ok)
+                except Exception:
+                    pass
+
     def play(
         self,
         audio: np.ndarray,
@@ -156,10 +244,12 @@ class AudioPlayer:
         tag: str = "",
         on_done: Optional[Any] = None,
         timeout_s: float = 120.0,
+        performance: Optional[dict] = None,
     ) -> bool:
         """Queue audio for playback; returns False if the queue rejected it."""
         self._ensure_thread()
-        job = PlaybackJob(audio=np.asarray(audio, dtype=np.float32), sample_rate=sample_rate, tag=tag, on_done=on_done)
+        job = PlaybackJob(audio=np.asarray(audio, dtype=np.float32), sample_rate=sample_rate,
+            tag=tag, on_done=on_done, generation=self._generation, performance=performance)
         try:
             self._queue.put_nowait(job)
         except queue.Full:
@@ -185,6 +275,9 @@ class AudioPlayer:
     def stop(self) -> None:
         """Cancel pending and in-flight playback (speech interruption)."""
         dropped = 0
+        with self._lock:
+            self._generation += 1
+            self._phone_cancel.set()
         while True:
             try:
                 self._queue.get_nowait()
@@ -194,6 +287,13 @@ class AudioPlayer:
                 break
         # The blocking `stream.write` can not be aborted mid-buffer; we wait
         # for the current chunk to finish while suppressing new ones.
+        if self._phone_client is not None and self._phone_base is not None:
+            base = self._phone_base
+            try:
+                with self._phone_upload_lock:
+                    self._phone_client.stop_audio(base=base)
+            except Exception as exc:
+                self._last_error = str(exc)
         deadline = time.perf_counter() + 2.0
         while self._playing and time.perf_counter() < deadline:
             time.sleep(0.02)
@@ -226,6 +326,7 @@ class AudioPlayer:
     def status(self) -> dict[str, Any]:
         return {
             "playing": self._playing,
+            "output_target": self._output_target,
             "pending": self.pending,
             "chunks_played": self._chunks_played,
             "last_error": self._last_error,

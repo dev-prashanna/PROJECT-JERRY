@@ -174,6 +174,14 @@ class TestQuestionValidation:
 
 
 class TestLiveMode:
+    def test_stale_live_frame_rejected_but_explicit_frozen_frame_allowed(self,make_pipeline):
+        pipeline=make_pipeline()
+        pipeline.camera.buffer.update(np.zeros((24,32,3),np.uint8),timestamp=time.time()-3600.)
+        accepted,reason=pipeline.ask('What do you see now?')
+        assert not accepted and 'stale' in reason
+        pipeline.freeze()
+        assert pipeline.ask('Describe this frozen image')[0]
+
     def test_question_requires_a_frame(self, make_pipeline):
         pipeline = make_pipeline()
         ok, message = pipeline.ask("what is this?")

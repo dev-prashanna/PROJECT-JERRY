@@ -11,6 +11,7 @@ def main():
     parser.add_argument('--no-speak',action='store_true')
     parser.add_argument('--offline',action='store_true')
     parser.add_argument('--no-detection',action='store_true')
+    parser.add_argument('--dashboard',action='store_true')
     parser.add_argument('--device',default='auto')
     args = parser.parse_args()
     from .ros_utils import run_node
@@ -31,7 +32,6 @@ def main():
         from realtime_depth_app.src.camera import LatestSlot
         from realtime_depth_app.src.config import load_config,validate_config
         from realtime_depth_app.src.robot_depth_worker import DepthWorker
-        from realtime_depth_app.src.robot_slam import SlamWorker
         from realtime_depth_app.src.robot_detection_worker import DetectionProcessWorker
         import torch
         import cv2
@@ -44,29 +44,28 @@ def main():
         config.model.warmup_iters = 1
         config.depth.smoothing.enabled = False
         validate_config(config)
-        frames,results,slam_frames = LatestSlot(),LatestSlot(),LatestSlot()
+        frames,results = LatestSlot(),LatestSlot()
         worker = DepthWorker(frames,results,config)
-        slam = SlamWorker(slam_frames,memory_path=Path(__file__).resolve().parents[1]/'simulation/artifacts/jerry/integrated-slam-memory.npz')
         detector_frames = LatestSlot() if not args.no_detection else None
         detector = DetectionProcessWorker(detector_frames,Path('models/yolo/yolo11n.pt'),2.,.30) if detector_frames else None
         def factory():
-            node = Navigation(frames,results,worker,slam=slam,slam_frames=slam_frames,detector=detector,detector_frames=detector_frames)
+            node = Navigation(frames,results,worker,detector=detector,detector_frames=detector_frames)
+            if args.dashboard:
+                from .dashboard_control import DashboardMissionControl
+                node.dashboard_control=DashboardMissionControl(node)
             worker.start()
-            slam.start()
             if detector:detector.start()
             def close():
                 node.active = False
                 worker.stop()
-                slam.stop()
                 if detector:detector.stop()
                 worker.join(timeout=4.)
-                slam.join(timeout=4.)
                 if detector:detector.join(timeout=4.)
                 path = Path(os.environ.get('JERRY_RUN_DIR','simulation/artifacts/jerry'))
-                slam.save(path/'map')
+                node.save_report(path/'depth')
             node.close = close
             return node
-        run_node(factory)
+        run_node(factory,dashboard=args.dashboard)
 
 
 if __name__ == '__main__':

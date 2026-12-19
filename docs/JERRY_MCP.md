@@ -1,3 +1,5 @@
+> Current profile: one rear ultrasonic sensor plus Depth Anything V2 local obstacle avoidance. SLAM, map building, localization and frontier planning are removed from the running system. See [current simulation guide](../simulation/README.md). The SLAM material below describes the previous implementation and retained research code.
+
 # Control Jerry from Codex
 
 Jerry now exposes a local MCP server. Codex is the planner; the robot runtime does not call a separate LLM. ROS navigation, the executive, motion supervisor and adapter watchdog remain independent of Codex response time.

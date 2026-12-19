@@ -21,13 +21,15 @@ import traceback
 from typing import Any
 
 from PySide6.QtCore import Qt, QRunnable, QThreadPool, QTimer
-from PySide6.QtGui import QCloseEvent, QFont
+from PySide6.QtGui import QCloseEvent, QCursor, QFont
 from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
     QMainWindow,
     QSplitter,
     QStatusBar,
+    QScrollArea,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -36,6 +38,7 @@ from src.gui.bridge import AgentBridge, wire_agent
 from src.gui.camera_panel import CameraPanel
 from src.gui.conversation_panel import ConversationPanel
 from src.gui.memory_panel import MemoryPanel
+from src.gui.phone_panel import PhonePanel
 from src.gui.speech_panel import SpeechPanel
 from src.gui.system_monitor import SystemMonitor
 
@@ -75,8 +78,7 @@ class MainWindow(QMainWindow):
         self.bridge = bridge
         self._listen = listen
 
-        self.setWindowTitle("AURA — Multimodal Voice Assistant")
-        self.resize(1100, 700)
+        self.setWindowTitle("JERRY — Multimodal Voice Assistant")
         self.setStyleSheet(_DARK_QSS)
         font = QFont("Inter", 10)
         font.setStyleHint(QFont.StyleHint.SansSerif)
@@ -88,13 +90,27 @@ class MainWindow(QMainWindow):
         self.speech = SpeechPanel(agent, speak_default=speak)
         self.monitor = SystemMonitor(agent)
         self.memory = MemoryPanel(agent)
+        self.phone = PhonePanel(agent)
 
-        right = QWidget()
-        right_l = QVBoxLayout(right)
+        right_content = QWidget()
+        right_l = QVBoxLayout(right_content)
         right_l.setContentsMargins(0, 0, 0, 0)
         right_l.addWidget(self.camera, 3)
+        phone_scroll = QScrollArea()
+        phone_scroll.setWidgetResizable(True)
+        phone_scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        phone_scroll.setWidget(self.phone)
+        phone_scroll.setMinimumHeight(200)
+        right_l.addWidget(phone_scroll, 2)
         right_l.addWidget(self.monitor, 1)
         right_l.addWidget(self.memory, 2)
+
+        right = QScrollArea()
+        right.setWidgetResizable(True)
+        right.setFrameShape(QScrollArea.Shape.NoFrame)
+        right.setWidget(right_content)
+        right.setMinimumWidth(340)
+        right.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
         splitter = QSplitter(Qt.Orientation.Horizontal)
         splitter.addWidget(self.conversation)
@@ -113,6 +129,18 @@ class MainWindow(QMainWindow):
         layout.addWidget(bottom)
         self.setCentralWidget(central)
 
+        # The panel stack is taller than a small display.  Use the screen under
+        # the pointer so a secondary monitor gets a window sized for it too.
+        screen = QApplication.screenAt(QCursor.pos()) or QApplication.primaryScreen()
+        if screen is not None:
+            available = screen.availableGeometry()
+            width = min(1100, max(640, available.width() - 48))
+            height = min(700, max(480, available.height() - 48))
+            self.resize(width, height)
+            self.move(available.center() - self.rect().center())
+        else:
+            self.resize(1100, 700)
+
         self.setStatusBar(QStatusBar())
         self.statusBar().showMessage("starting…")
 
@@ -122,19 +150,23 @@ class MainWindow(QMainWindow):
         bridge.transcript.connect(self._on_transcript)
         bridge.route.connect(self._on_route)
         bridge.response.connect(self._on_response)
+        bridge.partial.connect(self.conversation.add_partial)
         bridge.error.connect(self._on_error)
+        bridge.duplex_status.connect(self._on_duplex_status)
 
         self.conversation.submit_requested.connect(self._submit_text)
-        self.conversation.stop_speaking_requested.connect(agent.stop_speaking)
-        self.speech.stop_speaking_requested.connect(agent.stop_speaking)
+        self.conversation.stop_speaking_requested.connect(self._stop_speaking)
+        self.speech.stop_speaking_requested.connect(self._stop_speaking)
         self.speech.recording_finished.connect(self._on_recording)
         self.speech.recording_failed.connect(self._on_mic_error)
+        self.speech.duplex_changed.connect(self._on_duplex_changed)
+        self.phone.test_reply_requested.connect(self._test_phone_reply)
         self.memory.forget_requested.connect(self.conversation.add_status)
 
         # --- lifecycle -------------------------------------------------
         self.agent.start(warm_models=True)
         self.statusBar().showMessage(
-            f"online · router={agent.router.mode} · "
+            f"online · agent={agent.settings.orchestrator.agent_backend} · "
             f"{'mic ON' if listen else 'mic OFF'}"
         )
 
@@ -149,7 +181,7 @@ class MainWindow(QMainWindow):
 
     def _on_transcript(self, text: str, result: Any = None) -> None:
         if not (text or "").strip():
-            return  # empty transcripts already surface as an error message
+            return  # ambient duplex captures may have no transcript
         self.conversation.add_status(f"heard: {text!r}")
 
     def _on_route(self, decision: Any) -> None:
@@ -172,6 +204,7 @@ class MainWindow(QMainWindow):
         strategy = getattr(record, "response_strategy", "")
         meta = " · ".join(x for x in (intent, strategy) if x)
         self.conversation.add_assistant(text, meta)
+        self.phone.show_delivery(getattr(record, "metadata", {}) or {})
 
     def _on_error(self, message: str) -> None:
         self.conversation.add_error(message)
@@ -189,6 +222,32 @@ class MainWindow(QMainWindow):
         # The scheduler runs this on its own worker thread; just enqueue.
         self.agent.submit_text({"transcript": text, "speak": speak})
 
+    def _test_phone_reply(self, text: str) -> None:
+        self.speech.speak_toggle.setChecked(True)
+        self.phone.llm_emotions.setChecked(True)
+        self.conversation.add_user(text)
+        self._submit_text(text)
+
+    def _stop_speaking(self) -> None:
+        QThreadPool.globalInstance().start(_Submitter(self.agent.stop_speaking))
+
+    def _on_duplex_changed(self, enabled: bool) -> None:
+        # set_duplex starts/stops the mic thread — keep it off the GUI thread.
+        QThreadPool.globalInstance().start(
+            _Submitter(lambda: self.bridge.duplex_status.emit(self.agent.set_duplex(enabled)))
+        )
+
+    def _on_duplex_status(self, status: dict) -> None:
+        enabled = bool(status.get("enabled") and status.get("running"))
+        self.speech.duplex_toggle.blockSignals(True)
+        self.speech.duplex_toggle.setChecked(enabled)
+        self.speech.duplex_toggle.blockSignals(False)
+        self.speech.set_state(self.agent.sm.state.value)
+        self.statusBar().showMessage(
+            "duplex listening on laptop mic" if enabled else
+            (status.get("last_error") or "duplex disabled")
+        )
+
     def _on_recording(self, recording: Any) -> None:
         speak = self.speech.speak_enabled
         QThreadPool.globalInstance().start(
@@ -197,6 +256,7 @@ class MainWindow(QMainWindow):
 
     # ------------------------------------------------------------------
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
+        self.phone.shutdown()
         self.camera.shutdown()
         self.monitor.shutdown()
         self.memory.shutdown()
@@ -211,7 +271,7 @@ class MainWindow(QMainWindow):
 def run_gui(settings: Any = None, *, speak: bool = True, listen: bool = True) -> int:
     """Build the agent + Qt app and run the event loop. Returns an exit code."""
     app = QApplication.instance() or QApplication(sys.argv)
-    app.setApplicationName("AURA")
+    app.setApplicationName("JERRY")
 
     from src.orchestrator.bootstrap import build_agent
 
@@ -226,13 +286,32 @@ def run_gui(settings: Any = None, *, speak: bool = True, listen: bool = True) ->
     bridge = AgentBridge()
     window = MainWindow(agent, bridge, listen=listen, speak=speak)
     window.show()
+    from aura_mcp.ipc import AuraSocketServer
+    from aura_mcp.service import AuraService
+
+    control_server = AuraSocketServer(AuraService(agent, window.camera._depth_service))
+    control_server.start()
 
     # Let the pipeline finish loading in the background; show a hint meanwhile.
     QTimer.singleShot(4000, lambda: window.statusBar().showMessage(
         "warmup complete · ready for voice or text"
     ))
 
-    code = app.exec()
+    try:
+        code = app.exec()
+    finally:
+        # The Codex exploration MCP session is on demand. Stop the motors as
+        # the camera/depth source goes away; later inspections fail closed.
+        try:
+            import os as _os
+            from pathlib import Path as _Path
+            from robot_http import RobotHTTP
+            _root = _Path(__file__).resolve().parents[3]
+            _url = _os.environ.get('VBMD_ROBOT_URL') or (_root / 'robot_url.txt').read_text().strip()
+            RobotHTTP(_url, timeout=2.0, safety_firmware=True).stop()
+        except Exception:
+            traceback.print_exc()
+        control_server.stop()
     try:
         agent.shutdown(timeout_s=3.0)
     except Exception:

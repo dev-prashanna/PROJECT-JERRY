@@ -178,6 +178,139 @@ def test_fake_stt_roundtrip():
     assert empty.transcribe(np.zeros(0, dtype=np.float32), 16000).ok is False
 
 
+def test_duplex_ambient_noise_does_not_delay_or_interrupt_a_turn():
+    from types import SimpleNamespace
+    from src.speech.duplex_listener import DuplexListener
+
+    state = SimpleNamespace(value="LISTENING")
+    agent = SimpleNamespace(sm=SimpleNamespace(state=state), interrupt=lambda: None)
+    recordings = []
+    listener = DuplexListener(agent, source=object(), dispatch=recordings.append)
+    listener._vad._webrtc = None
+    listener._vad_barge._webrtc = None
+    noise = np.full(480, 0.009, dtype=np.float32)
+    voice = np.full(480, 0.08, dtype=np.float32)
+
+    for _ in range(50):
+        listener._on_frame(noise)
+    assert listener.utterances == 0
+    for _ in range(15):
+        listener._on_frame(voice)
+    for _ in range(50):
+        listener._on_frame(noise)
+    assert len(recordings) == 1
+    assert recordings[0].duration_s < 3
+
+    state.value = "GENERATING"
+    for _ in range(50):
+        listener._on_frame(noise)
+    assert listener.barges == 0
+
+
+def test_duplex_interrupts_generation_and_actual_playback():
+    from types import SimpleNamespace
+    from src.speech.duplex_listener import DuplexListener
+
+    state = SimpleNamespace(value="GENERATING")
+    player = SimpleNamespace(is_playing=False)
+    interrupted = []
+    agent = SimpleNamespace(
+        sm=SimpleNamespace(state=state), player=player,
+        interrupt=lambda: interrupted.append(True),
+    )
+    listener = DuplexListener(agent, source=object(), dispatch=lambda recording: None)
+    listener._vad._webrtc = None
+    listener._vad_barge._webrtc = None
+    voice = np.full(480, 0.08, dtype=np.float32)
+    quiet = np.zeros(480, dtype=np.float32)
+
+    for _ in range(25):
+        listener._on_frame(voice)
+    assert listener.barges == 1
+    assert interrupted == [True]
+    for _ in range(50):
+        listener._on_frame(quiet)
+
+    state.value = "SPEAKING"
+    player.is_playing = True
+    for _ in range(25):
+        listener._on_frame(voice)
+    assert listener.barges == 2
+    assert interrupted == [True, True]
+
+
+def test_duplex_keeps_a_natural_pause_and_the_onset_frame():
+    from types import SimpleNamespace
+    from src.speech.duplex_listener import DuplexListener
+
+    agent = SimpleNamespace(sm=SimpleNamespace(state=SimpleNamespace(value='LISTENING')))
+    recordings = []
+    listener = DuplexListener(agent, source=object(), dispatch=recordings.append)
+    listener._vad._webrtc = None
+    assert listener.status()['end_silence_s'] == listener._settings.silence_timeout_s
+    voice = np.full(480, .08, dtype=np.float32)
+    quiet = np.zeros(480, dtype=np.float32)
+    for _ in range(12): listener._on_frame(voice)
+    for _ in range(32): listener._on_frame(quiet)  # a 960 ms pause between words
+    assert not recordings
+    for _ in range(8): listener._on_frame(voice)
+    for _ in range(50): listener._on_frame(quiet)
+    assert len(recordings) == 1
+    assert recordings[0].duration_s >= 2.8
+
+
+def test_presegmented_clip_skips_second_vad_filter():
+    from types import SimpleNamespace
+    from src.speech.whisper_engine import WhisperEngine
+
+    seen = []
+    class Model:
+        def transcribe(self, audio, **kwargs):
+            seen.append(kwargs)
+            return iter([SimpleNamespace(text='hello', start=0., end=.8,
+                                         no_speech_prob=.1, avg_logprob=-.2)]), SimpleNamespace(language='en')
+    engine = WhisperEngine()
+    engine._model = Model()
+    engine._info = {'device': 'cpu'}
+    result = engine.transcribe(np.full(16000, .08, dtype=np.float32), 16000, vad_filter=False)
+    assert result.text == 'hello'
+    assert seen[0]['vad_filter'] is False
+
+
+def test_agent_marks_microphone_recordings_as_presegmented():
+    from tests.conftest import FakeSTT, make_agent, recording
+
+    class STT(FakeSTT):
+        def transcribe(self, samples, sample_rate=16000, **kwargs):
+            self.options = kwargs
+            return super().transcribe(samples, sample_rate, **kwargs)
+
+    stt = STT('hello robot')
+    agent = make_agent(stt=stt, router_mode='deterministic')
+    agent.start(warm_models=False)
+    try:
+        agent.handle_recording(recording(duration_s=1.0), speak=False)
+        assert stt.options['vad_filter'] is False
+    finally:
+        agent.shutdown()
+
+
+def test_duplex_long_capture_is_bounded_before_transcription():
+    from types import SimpleNamespace
+    from src.speech.duplex_listener import DuplexListener
+
+    agent = SimpleNamespace(sm=SimpleNamespace(state=SimpleNamespace(value="LISTENING")))
+    recordings = []
+    listener = DuplexListener(agent, source=object(), dispatch=recordings.append)
+    listener._vad._webrtc = None
+    voice = np.full(480, 0.08, dtype=np.float32)
+    for _ in range(550):
+        listener._on_frame(voice)
+    assert len(recordings) == 1
+    assert recordings[0].truncated is True
+    assert recordings[0].duration_s <= 15.1
+
+
 def test_offline_whisper_resolves_existing_hugging_face_snapshot(tmp_path, monkeypatch):
     """A cached named checkpoint must work without a fabricated <cache>/<name> folder."""
     from dataclasses import replace

@@ -2,7 +2,7 @@
 # All values are validated at startup; invalid values produce a clear error.
 
 source:
-  # "camera" uses a webcam index. Any other string is treated as a video/image path.
+  # camera (webcam index), phone (workspace url.txt), video, or image.
   type: camera
   index: 0
   path: null

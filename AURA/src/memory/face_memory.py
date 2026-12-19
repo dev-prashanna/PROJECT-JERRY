@@ -15,6 +15,7 @@ Biometric rules:
 
 from __future__ import annotations
 
+import hashlib
 import threading
 import urllib.request
 from dataclasses import dataclass
@@ -28,6 +29,7 @@ from src.memory.exceptions import (
     FaceQualityInsufficient,
     FaceRecognitionUnavailable,
     InvalidEmbedding,
+    MemoryPermissionDenied,
     MultipleFacesAmbiguous,
 )
 from src.memory.models import FaceObservation, MatchResult, MatchStatus, EntityType, utcnow
@@ -45,6 +47,21 @@ log = get_logger("memory.face")
 
 FACE_DIMENSION = 128
 MIN_FACE_PX = 40
+
+
+def _face_observation_id(frame_digest: str, bbox_xyxy: tuple[int, int, int, int]) -> str:
+    """Identify a detection in one exact frame, including across array copies."""
+    digest = hashlib.blake2s(digest_size=12)
+    digest.update(frame_digest.encode("ascii"))
+    digest.update(repr(bbox_xyxy).encode("ascii"))
+    return f"fobs_{digest.hexdigest()}"
+
+
+def _frame_digest(image_bgr: np.ndarray) -> str:
+    digest = hashlib.blake2s(digest_size=12)
+    digest.update(repr((image_bgr.shape, image_bgr.dtype.str)).encode("ascii"))
+    digest.update(np.ascontiguousarray(image_bgr).tobytes())
+    return digest.hexdigest()
 
 YUNET_URL = (
     "https://github.com/opencv/opencv_zoo/raw/main/models/"
@@ -356,9 +373,10 @@ class FaceMemoryService:
     def detect_faces(self, image_bgr: np.ndarray) -> list[FaceObservation]:
         with self._lock:
             faces = self.backend.detect(image_bgr)
+            frame_digest = _frame_digest(image_bgr) if faces else ""
             out = []
             for face in faces:
-                obs_id = f"fobs_{abs(hash((face.bbox_xyxy, id(image_bgr)))) % (10**10)}"
+                obs_id = _face_observation_id(frame_digest, face.bbox_xyxy)
                 out.append(
                     FaceObservation(
                         observation_id=obs_id,
@@ -374,7 +392,9 @@ class FaceMemoryService:
     def extract_embeddings(self, image_bgr: np.ndarray) -> list[DetectedFace]:
         with self._lock:
             faces = self.backend.detect(image_bgr)
+            frame_digest = _frame_digest(image_bgr) if faces else ""
             for face in faces:
+                face.observation_id = _face_observation_id(frame_digest, face.bbox_xyxy)
                 face.embedding = self.backend.embed(image_bgr, face)
             return faces
 
@@ -492,6 +512,10 @@ class FaceMemoryService:
             require_confirmation=self.require_confirmation,
             face_count=len(faces),
         )
+        if consent is not None and not normalize_equal(consent.subject_description, entity_name):
+            raise MemoryPermissionDenied(
+                "consent was granted for a different person; confirm this name again"
+            )
         chosen: Optional[DetectedFace] = None
         if len(faces) == 1:
             chosen = faces[0]

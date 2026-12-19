@@ -94,6 +94,7 @@ class TestCurtainScenario:
     def test_step4_episode_built_after_indexing(self, pecm_engine):
         r = _curtain_turn(pecm_engine)
         process_pending_jobs(pecm_engine)
+        assert pecm_engine.store.counts_ex()["pending_index_jobs"] == 0
         ep = pecm_engine.store.episode_for_turn(r["turn_id"])
         assert ep is not None
         assert "white" in ep.episode_summary.lower()

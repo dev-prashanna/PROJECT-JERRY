@@ -37,14 +37,18 @@ class State(str, Enum):
 
 ALLOWED: dict[State, frozenset[State]] = {
     State.IDLE: frozenset({State.LISTENING, State.TRANSCRIBING, State.INTERPRETING, State.SHUTDOWN}),
-    State.LISTENING: frozenset({State.TRANSCRIBING, State.IDLE, State.ERROR, State.SHUTDOWN}),
+    # Text commands and already-transcribed duplex turns enter interpretation
+    # directly while the microphone remains in its listening state.
+    State.LISTENING: frozenset({State.TRANSCRIBING, State.INTERPRETING, State.IDLE, State.ERROR, State.SHUTDOWN}),
     State.TRANSCRIBING: frozenset({State.INTERPRETING, State.IDLE, State.ERROR, State.SHUTDOWN}),
     State.INTERPRETING: frozenset(
         {State.CAPTURING, State.GENERATING, State.IDLE, State.ERROR, State.SHUTDOWN}
     ),
     State.CAPTURING: frozenset({State.PERCEIVING, State.GENERATING, State.ERROR, State.SHUTDOWN}),
-    State.PERCEIVING: frozenset({State.GENERATING, State.ERROR, State.SHUTDOWN}),
-    State.GENERATING: frozenset({State.SPEAKING, State.IDLE, State.ERROR, State.SHUTDOWN}),
+    # Barge-in: the user starts talking while AURA is perceiving/generating/
+    # speaking, so the turn is abandoned and the mic takes over immediately.
+    State.PERCEIVING: frozenset({State.GENERATING, State.LISTENING, State.ERROR, State.SHUTDOWN}),
+    State.GENERATING: frozenset({State.SPEAKING, State.IDLE, State.LISTENING, State.ERROR, State.SHUTDOWN}),
     State.SPEAKING: frozenset({State.IDLE, State.LISTENING, State.ERROR, State.SHUTDOWN}),
     State.ERROR: frozenset({State.IDLE, State.SHUTDOWN}),
     State.SHUTDOWN: frozenset(),

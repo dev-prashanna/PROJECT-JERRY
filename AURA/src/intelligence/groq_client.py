@@ -27,6 +27,7 @@ from src.intelligence.llm.base import (  # noqa: F401 - re-exported for compat
     BaseLLMClient,
     LLMResult,
     build_model_chain,
+    iter_stream_chunks,
     parse_json_reply as _parse_json,
 )
 from src.utils.exceptions import (
@@ -200,6 +201,70 @@ class GroqClient(BaseLLMClient):
                 continue
 
         raise classify_groq_error(last_exc or CloudServiceError("Groq request failed."))
+
+    def stream_chat(
+        self,
+        messages: Sequence[dict[str, Any]],
+        *,
+        model: Optional[str] = None,
+        temperature: Optional[float] = None,
+        max_tokens: Optional[int] = None,
+        metrics: Optional[RequestMetrics] = None,
+        budget_s: Optional[float] = None,
+    ) -> Any:
+        """Yield the reply chunk by chunk so TTS can start on sentence one.
+
+        Falls back to one blocking :meth:`chat` call when streaming is not
+        supported by the endpoint (or fails after partial delivery), so the
+        caller always receives the full text.
+        """
+        if self.offline:
+            raise CloudServiceError(
+                "No Groq API key configured.",
+                hint="Set GROQ_API_KEY (or LLM_API_KEY) in AURA/.env (offline mode remains available).",
+            )
+        chain = [model] if model else self._model_chain
+        chain = [m for m in chain if m]
+        for idx, model_id in enumerate(chain):
+            kwargs: dict[str, Any] = {
+                "model": model_id,
+                "messages": list(messages),
+                "stream": True,
+            }
+            if temperature is not None:
+                kwargs["temperature"] = temperature
+            kwargs["max_completion_tokens"] = max_tokens or self.settings.max_completion_tokens
+            got = False
+            if metrics:
+                metrics.start("groq_call")
+            try:
+                stream = self._get_client().chat.completions.create(**kwargs)
+                for text in iter_stream_chunks(stream):
+                    got = True
+                    yield text
+            except Exception as exc:  # noqa: BLE001 - normalised below
+                log.warning("streaming via %s failed (%s); falling back", model_id, exc)
+                if got:
+                    return  # partial reply already reached the caller
+                status = getattr(exc, "status_code", None)
+                if status in (400, 404) and idx < len(chain) - 1:
+                    continue  # try the next model in the chain
+                break  # let the blocking call below classify the error
+            finally:
+                if metrics:
+                    metrics.stop("groq_call")
+            if got:
+                return
+        result = self.chat(
+            messages,
+            model=model,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            metrics=metrics,
+            budget_s=budget_s,
+        )
+        if result.text:
+            yield result.text
 
     def chat_json(self, messages: Sequence[dict[str, Any]], **kwargs: Any) -> tuple[Any, LLMResult]:
         """Chat and parse the reply as JSON."""

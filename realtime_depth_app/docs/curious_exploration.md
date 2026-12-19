@@ -1,3 +1,5 @@
+> Current profile: one rear ultrasonic sensor plus Depth Anything V2 local obstacle avoidance. SLAM, map building, localization and frontier planning are removed from the running system. See [current simulation guide](../../simulation/README.md). The SLAM material below describes the previous implementation and retained research code.
+
 # Curious robot: Gazebo, SLAM and exploration
 
 From the project root, run:
@@ -6,7 +8,18 @@ From the project root, run:
 simulation/run_robot.sh
 ```
 
-This starts the Gazebo robot and vision dashboard together, or connects to the
+The default now opens the **protected integrated dashboard** in domain 87,
+disarmed. **Start exploring** submits a bounded executive mission; **Stop**
+revokes supervisor authority and cancels that mission. MCP clients on domain 87
+share those controls. Close any older integrated session before starting this
+owned session. Missions stop at 120 active seconds, 300 wall seconds, or 10 m.
+
+The original direct-control dashboard remains available with
+`simulation/run_robot.sh --legacy`. The connection, automatic arming and
+standalone command details below describe that legacy mode; add `--legacy`
+before its flags.
+
+Legacy mode starts the Gazebo robot and vision dashboard together, or connects to the
 existing Gazebo bridge. It selects **Curious creature · SLAM exploration** and
 arms movement automatically. The robot waits for fresh camera, depth, compass,
 IMU, ultrasonic and SLAM data before moving. Use `--monitor` to start with motion

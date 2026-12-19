@@ -42,6 +42,7 @@ from src.memory.models import (
     utcnow,
 )
 from src.utils.logger import get_logger
+from src.utils.cancellation import checkpoint, commit_guard
 
 log = get_logger("memory.store")
 
@@ -130,20 +131,21 @@ class MemoryStore:
     def transaction(self) -> Iterator[sqlite3.Connection]:
         conn = self._require()
         with self._lock:
+            checkpoint()
             conn.execute("BEGIN IMMEDIATE")
             try:
                 yield conn
+                with commit_guard():conn.execute("COMMIT")
             except Exception:
                 conn.execute("ROLLBACK")
                 raise
-            conn.execute("COMMIT")
 
     def executescript(self, script: str) -> None:
-        with self._lock:
+        with self._lock, commit_guard():
             self._require().executescript(script)
 
     def execute(self, sql: str, params: Iterable[Any] = ()) -> sqlite3.Cursor:
-        with self._lock:
+        with self._lock, commit_guard():
             return self._require().execute(sql, tuple(params))
 
     def execute_fetchone(self, sql: str, params: Iterable[Any] = ()) -> Optional[tuple]:
@@ -1285,13 +1287,16 @@ class MemoryStore:
             ("conversation_events", "conversation_events"),
             ("episodic_memory", "episodes"),
             ("text_memory_embeddings", "text_embeddings"),
-            ("memory_index_jobs", "pending_index_jobs"),
         ):
             try:
                 row = self.execute_fetchone(f"SELECT COUNT(*) FROM {table}")
                 base[key] = int(row[0]) if row else 0
             except sqlite3.Error:
                 base[key] = 0
+        try:
+            base["pending_index_jobs"] = self.count_pending_index_jobs()
+        except sqlite3.Error:
+            base["pending_index_jobs"] = 0
         return base
 
 

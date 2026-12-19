@@ -1,4 +1,4 @@
-"""Responsive Qt dashboard for deterministic, memory-driven exploration."""
+"""Responsive Qt dashboard for local depth-guided exploration."""
 import os
 from pathlib import Path
 import signal
@@ -8,12 +8,12 @@ from concurrent.futures import ThreadPoolExecutor
 import cv2
 import numpy as np
 import PySide6
+from realtime_depth_app.src.robot_avoidance import preferred_sector
 
 os.environ['QT_QPA_PLATFORM_PLUGIN_PATH'] = str(Path(PySide6.__file__).resolve().parent/'Qt/plugins')
 from PySide6 import QtCore, QtGui, QtWidgets
 
 
-from robot_map_view import MapView
 
 
 def make_table(headers):
@@ -49,11 +49,11 @@ class RobotWindow(QtWidgets.QMainWindow):
         self.node, self.worker, self.args, self.save = node, worker, args, save
         self.exports = ThreadPoolExecutor(max_workers=1, thread_name_prefix='robot-export')
         self.export_job = None
-        self.last_map_revision = None
         self.last_depth_id = None
+        self.last_camera_id = None
         self.last_object_id = None
         self.opened = time.monotonic()
-        self.setWindowTitle('JERRY · SLAM exploration and depth')
+        self.setWindowTitle('JERRY · Physical ESP32 navigation' if getattr(node, 'physical', False) else 'JERRY · Depth obstacle avoidance')
         self.resize(1320, 820)
         self.setStyleSheet('''
             QMainWindow,QWidget {background:#111b25;color:#e7edf4;font-family:Sans Serif;font-size:13px;}
@@ -68,7 +68,7 @@ class RobotWindow(QtWidgets.QMainWindow):
         self.setCentralWidget(root)
         layout = QtWidgets.QVBoxLayout(root)
         layout.setContentsMargins(16, 12, 16, 12)
-        heading = QtWidgets.QLabel('JERRY  /  Curious exploration')
+        heading = QtWidgets.QLabel('JERRY  /  Physical camera navigation' if getattr(node, 'physical', False) else 'JERRY  /  Depth-guided exploration')
         heading.setStyleSheet('font-size:23px;font-weight:700;')
         layout.addWidget(heading)
         toolbar = QtWidgets.QHBoxLayout()
@@ -80,40 +80,38 @@ class RobotWindow(QtWidgets.QMainWindow):
         self.stop.clicked.connect(lambda: node.arm(False, 'Stopped by user'))
         toolbar.addWidget(self.start)
         toolbar.addWidget(self.stop)
-        for title, action in [('Pause Gazebo', lambda: node.set_sim_paused(True)),
-                              ('Resume Gazebo', lambda: node.set_sim_paused(False)),
-                              ('Save report + map', self.capture)]:
+        actions = [('Save report', self.capture)]
+        if not getattr(node, 'physical', False):
+            actions[:0] = [('Pause Gazebo', lambda: node.set_sim_paused(True)),
+                           ('Resume Gazebo', lambda: node.set_sim_paused(False))]
+        for title, action in actions:
             button = QtWidgets.QPushButton(title)
             button.clicked.connect(action)
             toolbar.addWidget(button)
         toolbar.addStretch()
         layout.addLayout(toolbar)
-        self.banner = QtWidgets.QLabel('Connecting to Gazebo…')
+        self.manual_buttons = []
+        if hasattr(node, 'manual_move'):
+            manual_bar = QtWidgets.QHBoxLayout()
+            manual_bar.addWidget(QtWidgets.QLabel('Manual · one 150 ms pulse per click'))
+            for text, direction in [('← Left', 'left'), ('↑ Forward', 'forward'),
+                                    ('↓ Backward', 'backward'), ('Right →', 'right')]:
+                button = QtWidgets.QPushButton(text)
+                button.clicked.connect(lambda checked=False, d=direction: node.manual_move(d))
+                manual_bar.addWidget(button)
+                self.manual_buttons.append(button)
+            manual_bar.addStretch()
+            layout.addLayout(manual_bar)
+        self.banner = QtWidgets.QLabel('Connecting to ESP32 MCP…' if getattr(node, 'physical', False) else 'Connecting to Gazebo…')
         self.banner.setObjectName('banner')
         self.banner.setWordWrap(True)
         layout.addWidget(self.banner)
         splitter = QtWidgets.QSplitter(QtCore.Qt.Horizontal)
         self.views = QtWidgets.QTabWidget()
-        mapping = QtWidgets.QWidget()
-        map_layout = QtWidgets.QVBoxLayout(mapping)
-        self.map_image = MapView()
-        map_layout.addWidget(self.map_image, 1)
-        self.map_status = QtWidgets.QLabel('Waiting for live map data')
-        self.map_status.setWordWrap(True)
-        map_layout.addWidget(self.map_status)
-        legend_row = QtWidgets.QHBoxLayout()
-        legend = QtWidgets.QLabel('White: observed free space  ·  Hatched: unknown  ·  Blue-gray: obstacles\nGold: unexplored boundaries  ·  Green: planned route + target  ·  Arrow: robot heading')
-        legend.setWordWrap(True)
-        legend_row.addWidget(legend, 1)
-        fit = QtWidgets.QPushButton('Fit map')
-        fit.clicked.connect(self.map_image.fit_map)
-        legend_row.addWidget(fit)
-        map_layout.addLayout(legend_row)
-        self.views.addTab(mapping, 'Live SLAM map')
         camera = QtWidgets.QWidget()
         camera_layout = QtWidgets.QHBoxLayout(camera)
         self.images = []
-        for title in ['Robot camera / depth source frame', 'Relative depth · warm = near']:
+        for title in ['Live robot camera', 'Relative depth · warm = near']:
             column = QtWidgets.QVBoxLayout()
             column.addWidget(QtWidgets.QLabel(title))
             label = QtWidgets.QLabel('Waiting for camera…')
@@ -124,7 +122,8 @@ class RobotWindow(QtWidgets.QMainWindow):
             camera_layout.addLayout(column)
             self.images.append(label)
         self.views.addTab(camera, 'Camera + depth')
-        object_page=QtWidgets.QWidget()
+        object_page=QtWidgets.QWidget(self)
+        self.object_page=object_page
         object_layout=QtWidgets.QVBoxLayout(object_page)
         self.objects_caption=QtWidgets.QLabel('Loading live YOLO object detection…')
         self.objects_caption.setWordWrap(True)
@@ -134,8 +133,8 @@ class RobotWindow(QtWidgets.QMainWindow):
         self.objects_image.setMinimumSize(460,330)
         self.objects_image.setStyleSheet('background:#080f16;border:1px solid #30465b;')
         object_layout.addWidget(self.objects_image,1)
-        self.views.addTab(object_page,'Live objects · YOLO')
-        if getattr(node,'detector',None) is not None:self.views.setCurrentIndex(2)
+        if getattr(node,'detector',None) is not None:self.views.addTab(object_page,'Live objects · YOLO')
+        else:object_page.hide()
         splitter.addWidget(self.views)
         tables = QtWidgets.QTabWidget()
         self.status_table = make_table(['Parameter', 'Value'])
@@ -148,17 +147,22 @@ class RobotWindow(QtWidgets.QMainWindow):
         self.range_table.setObjectName('rangeTable')
         self.range_table.setMaximumHeight(200)
         sensor_layout.addWidget(self.range_table)
-        self.attitude_table = make_table(['Measurement', 'Value', 'Unit'])
-        sensor_layout.addWidget(QtWidgets.QLabel('IMU and compass'))
-        sensor_layout.addWidget(self.attitude_table, 1)
-        tables.addTab(sensor_page, 'Sensors')
+        if getattr(node, 'sensor_telemetry', True):
+            tables.addTab(sensor_page, 'Sensors')
+        else:
+            sensor_page.setParent(self)
+            sensor_page.hide()
         self.object_table=make_table(['Object','Confidence','Box XYXY (px)'])
+        self.object_table.setParent(self)
         self.object_table.setObjectName('objectsTable')
-        tables.addTab(self.object_table,'Objects')
+        if getattr(node,'detector',None) is not None:tables.addTab(self.object_table,'Objects')
+        else:self.object_table.hide()
         splitter.addWidget(tables)
         splitter.setSizes([850, 430])
         layout.addWidget(splitter, 1)
-        self.footer = QtWidgets.QLabel('Map-guided goals and visit memory · Space: stop · A: start · Wheel: zoom · Drag: pan')
+        self.footer = QtWidgets.QLabel('Camera + depth · Arrows: manual pulse · Space: stop · A: automatic'
+                                      if hasattr(node, 'manual_move') else
+                                      'Three-zone depth grid · Space: stop · A: start')
         layout.addWidget(self.footer)
         self.shortcuts = []
         for key, action in [('Space', lambda: node.arm(False, 'Stopped by keyboard')),
@@ -166,6 +170,12 @@ class RobotWindow(QtWidgets.QMainWindow):
             shortcut = QtGui.QShortcut(QtGui.QKeySequence(key), self)
             shortcut.activated.connect(action)
             self.shortcuts.append(shortcut)
+        if hasattr(node, 'manual_move'):
+            for key, direction in [('Up', 'forward'), ('Down', 'backward'), ('Left', 'left'), ('Right', 'right')]:
+                shortcut = QtGui.QShortcut(QtGui.QKeySequence(key), self)
+                shortcut.setAutoRepeat(False)
+                shortcut.activated.connect(lambda d=direction: node.manual_move(d))
+                self.shortcuts.append(shortcut)
         self.timer = QtCore.QTimer(self)
         self.timer.timeout.connect(self.refresh)
         self.timer.start(100)
@@ -173,30 +183,41 @@ class RobotWindow(QtWidgets.QMainWindow):
     def start_exploring(self):
         self.node.set_mode('explore')
         self.node.arm(True)
-        self.banner.setText('Start requested · waiting for valid sensors and a fresh SLAM route')
+        self.banner.setText('Automatic requested · waiting for fresh camera and depth'
+                            if hasattr(self.node, 'manual_move') else
+                            'Start requested · waiting for fresh camera and depth')
 
     def capture(self):
         if self.export_job is not None and not self.export_job.done():
             return
         screenshot = self.grab().toImage()
-        map_image = self.map_image.grab().toImage()
         def export():
             self.save()
             self.args.output.mkdir(parents=True, exist_ok=True)
             screenshot.save(str(self.args.output/'dashboard.png'))
-            map_image.save(str(self.args.output/'map_view.png'))
         self.export_job = self.exports.submit(export)
-        self.footer.setText('Saving report and map in the background…')
+        self.footer.setText('Saving report in the background…')
 
     def display_camera(self, frame, prediction):
-        source = prediction.packet if prediction else frame
-        if source is None or (source.id == self.last_depth_id and prediction is not None):
-            return
-        self.last_depth_id = source.id
-        images = [source.bgr]
-        if prediction:
-            images.append(cv2.applyColorMap(np.uint8(np.clip(prediction.view.proximity, 0, 1)*255), cv2.COLORMAP_TURBO))
-        for label, image in zip(self.images, images):
+        updates = []
+        if frame is not None and frame.id != self.last_camera_id:
+            self.last_camera_id = frame.id
+            updates.append((self.images[0], frame.bgr))
+        if prediction is not None and prediction.packet.id != self.last_depth_id:
+            self.last_depth_id = prediction.packet.id
+            depth_image = cv2.applyColorMap(
+                np.uint8(np.clip(prediction.view.proximity, 0, 1)*255), cv2.COLORMAP_TURBO)
+            height, width = depth_image.shape[:2]
+            top, bottom = int(.20*height), int(.70*height)
+            selected = preferred_sector(prediction.view)
+            for index, (left, right, label) in enumerate(((.06, .34, 'LEFT'), (.34, .66, 'CENTER'), (.66, .94, 'RIGHT'))):
+                x1, x2 = int(left*width), int(right*width)
+                color = (60, 255, 60) if index == selected else (235, 235, 235)
+                cv2.rectangle(depth_image, (x1, top), (x2, bottom), color, 2)
+                cv2.putText(depth_image, label, (x1+7, top+23), cv2.FONT_HERSHEY_SIMPLEX,
+                            .55, color, 2, cv2.LINE_AA)
+            updates.append((self.images[1], depth_image))
+        for label, image in updates:
             rgb = np.ascontiguousarray(image[:, :, ::-1])
             q = QtGui.QImage(rgb.data, rgb.shape[1], rgb.shape[0], rgb.strides[0], QtGui.QImage.Format_RGB888).copy()
             label.setPixmap(QtGui.QPixmap.fromImage(q).scaled(label.size(), QtCore.Qt.KeepAspectRatio, QtCore.Qt.FastTransformation))
@@ -237,57 +258,36 @@ class RobotWindow(QtWidgets.QMainWindow):
         node = self.node
         frame, prediction, ranges, decision, active = node.snapshot()
         now = time.monotonic()
-        slam = node.slam.snapshot()
-        attitude, _, _ = node.navigation_snapshot()
         connected = frame is not None and now-frame.received < .65 and now-node.clock_received < 1.
         requested = node.start_requested or node.arming or active
-        self.start.setEnabled(not requested)
-        self.start.setText('Exploring' if active else ('Start requested…' if requested else 'Start exploring'))
+        busy = getattr(node, 'command_busy', False) or getattr(node, 'stopping', False) or getattr(node, 'stop_unconfirmed', False)
+        self.start.setEnabled(not requested and not busy)
+        self.start.setText('Automatic running' if active and self.manual_buttons else
+                           ('Exploring' if active else ('Start requested…' if requested else
+                            ('Start automatic' if self.manual_buttons else 'Start exploring'))))
+        for button in self.manual_buttons:
+            button.setEnabled(not requested and not busy and getattr(node, 'session_ready', False))
         self.banner.setText(f'{decision.state} · {decision.reason}')
-        revision = (slam.get('revision'), slam.get('plan_stamp'), tuple(slam['pose']))
-        if revision != self.last_map_revision:
-            self.map_image.display_snapshot(slam)
-            self.last_map_revision = revision
-        fresh = slam['age_s'] < .45
-        label = 'LIVE' if fresh else 'STALE'
-        age = f'{slam["age_s"]*1000:.0f} ms' if np.isfinite(slam['age_s']) else 'no frames'
-        self.map_status.setText(f'{label} · update #{slam.get("revision", 0)} · age {age}\n{slam["status"]}')
-        goal = slam['goal']
-        goal_text = 'Selecting frontier' if goal is None else f'#{slam.get("goal_id",0)} · ({goal[0]:+.2f}, {goal[1]:+.2f}) m'
         number = lambda x: f'{x*1000:.0f} ms' if x is not None and np.isfinite(x) else 'Waiting'
         rows = [
-            ('Gazebo connection', 'Connected' if connected else 'Paused / waiting for live data'),
+            ('ESP32 MCP connection' if getattr(node, 'physical', False) else 'Gazebo connection', 'Connected' if connected else 'Waiting for live data'),
             ('Movement request', 'Armed' if active else ('Pending' if requested else 'Stopped')),
-            ('Control state', decision.state), ('Current interest', slam['interest']),
-            ('Tracking', 'Valid' if slam['ready'] else ('Brief dropout — bounded slow correction' if decision.state=='TRACKING_BRIDGE' else 'Recovering / initializing — position held')),
-            ('Frontier planner', slam['planner_state']), ('Target position', goal_text),
-            ('Estimated X', f'{slam["pose"][0]:+.3f} m'), ('Estimated Y', f'{slam["pose"][1]:+.3f} m'),
-            ('Estimated yaw', f'{np.degrees(slam["pose"][2]):+.1f}°'),
-            ('Distance to destination', '—' if goal is None else f'{np.linalg.norm(np.asarray(goal)-slam["pose"][:2]):.2f} m'),
-            ('Destinations reached', slam.get('completed_goals',0)),
-            ('Destination policy', 'Change goal after 60 s without progress'),
-            ('Time without progress', f'{slam.get("stall_seconds", 0.):.0f} / 60 s'),
-            ('Stalled goals skipped', slam.get('stalled_goals', 0)),
-            ('Last goal change', slam.get('last_stall_reason') or '—'),
-            ('Observed / free area', f'{slam["observed_m2"]:.2f} / {slam["free_m2"]:.2f} m²'),
-            ('Remembered places', slam['visited_places']), ('Visual inliers', slam['inliers']),
-            ('Keyframes / loop closures', f'{slam["keyframes"]} / {slam["loop_closures"]}'),
-            ('Mapping scan records', f'{slam.get("scan_records", 0)} / 20000'),
-            ('Map capacity', 'Reached — restart mapping' if slam.get('capacity_reached') else 'Available'),
-            ('Map memory', slam.get('memory_status', 'Not configured')),
-            ('Saved-map localization', 'Waiting for a recognized view' if slam.get('relocalizing') else ('Localized' if slam.get('restored_map') else 'New session')),
+            ('Control state', decision.state),
+            ('Navigation', 'Three-zone camera depth'),
+            ('Mission limits', '120 active seconds / 300 wall seconds'),
             ('Camera frame / age', f'#{frame.id} / {number(now-frame.received)}' if frame else 'Waiting'),
             ('Depth prediction age', number(now-prediction.packet.received) if prediction else 'Model warming up'),
             ('Inference latency', f'{prediction.inference_ms:.1f} ms' if prediction else self.worker.status),
-            ('Planner age', number(slam.get('plan_age_s'))),
-            ('Trusted pose age', number(slam.get('trusted_pose_age_s'))),
-            ('Vision processing latency', f'{slam.get("processing_ms",0.):.1f} ms'),
-            ('Commanded forward / yaw', f'{decision.linear:+.3f} m/s / {decision.angular:+.3f} rad/s'),
-            ('Simulation control', node.world_control_status or 'Running' if connected else node.world_control_status or 'Waiting'),
+            ('Movement', f'PWM {node.args.pwm} / 150 ms pulses' if getattr(node, 'physical', False) else f'{decision.linear:+.3f} m/s / {decision.angular:+.3f} rad/s'),
+            ('Motor transport' if getattr(node, 'physical', False) else 'Simulation control', node.world_control_status or 'Running' if connected else node.world_control_status or 'Waiting'),
         ]
+        if getattr(node, 'physical', False):
+            rows[0] = ('Movement link', 'MCP ready · board checked on command' if node.session_ready else 'MCP disconnected')
+            rows[3] = ('Navigation', 'Manual buttons / automatic camera depth')
+            rows[4] = ('Mission limit', '120 seconds per automatic session')
         fill_table(self.status_table, rows)
         sensor_rows = []
-        for side in ['front', 'left', 'rear', 'right']:
+        for side in ['rear']:
             reading = ranges.get(side)
             if reading is None:
                 sensor_rows.append((side.title(), '—', '—', 'Waiting'))
@@ -295,18 +295,11 @@ class RobotWindow(QtWidgets.QMainWindow):
                 value = 'No echo' if reading.value == np.inf else ('Too close' if reading.value == -np.inf else f'{reading.value:.3f}')
                 sensor_rows.append((side.title(), value, f'{reading.age_wall*1000:.0f}', 'Valid' if reading.usable() else 'Stale / invalid'))
         fill_table(self.range_table, sensor_rows)
-        attitude_rows = [(name.title(), f'{attitude[name+"_deg"]:+.2f}', 'degrees') for name in ['roll', 'pitch', 'yaw']]
-        attitude_rows.append(('Compass heading', f'{attitude["heading_deg"]:.2f}', 'degrees'))
-        for title, values, unit in [('Acceleration', attitude['acceleration_m_s2'], 'm/s²'),
-                                    ('Angular velocity', attitude['angular_velocity_deg_s'], '°/s'),
-                                    ('Magnetic field', attitude['magnetic_field_uT'], 'µT')]:
-            attitude_rows.extend((f'{title} {axis}', f'{value:+.3f}', unit) for axis, value in zip('XYZ', values))
-        fill_table(self.attitude_table, attitude_rows)
         self.display_camera(frame, prediction)
         self.display_objects(frame)
         if self.export_job is not None and self.export_job.done():
             error = self.export_job.exception()
-            self.footer.setText('Export failed: '+str(error) if error else 'Saved report, map and dashboard to '+str(self.args.output))
+            self.footer.setText('Export failed: '+str(error) if error else 'Saved report and dashboard to '+str(self.args.output))
             self.export_job = None
         if self.args.duration and now-self.opened >= self.args.duration:
             self.capture()

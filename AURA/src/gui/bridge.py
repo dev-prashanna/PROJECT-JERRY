@@ -22,8 +22,10 @@ class AgentBridge(QObject):
     transcript = Signal(str)      # final text
     route = Signal(object)        # RouteDecision
     response = Signal(object)     # RequestRecord
+    partial = Signal(str)         # streaming reply so far (duplex mode)
     error = Signal(str)           # friendly message
     log = Signal(str)             # free-form status line
+    duplex_status = Signal(object) # microphone start/stop result
 
 
 def bgr_to_qimage(frame_bgr: np.ndarray) -> QImage:
@@ -53,9 +55,11 @@ def wire_agent(agent: Any, bridge: AgentBridge) -> None:
     bridge_transcript = bridge.transcript.emit
     bridge_route = bridge.route.emit
     bridge_response = bridge.response.emit
+    bridge_partial = bridge.partial.emit
     bridge_error = bridge.error.emit
     agent.on("state", bridge_state)
     agent.on("transcript", lambda text, _res=None: bridge_transcript(text))
     agent.on("route", bridge_route)
     agent.on("response", bridge_response)
+    agent.on("partial", bridge_partial)
     agent.on("error", bridge_error)

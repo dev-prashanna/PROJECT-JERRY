@@ -1,9 +1,21 @@
 """Atomic, versioned SLAM checkpoints without Python object deserialization."""
 import json
 import os
+import tempfile
+import hashlib
 from pathlib import Path
 
 import numpy as np
+
+
+def default_memory_path(integrated=False):
+    """Keep the historical default robot while isolating other domains/worlds."""
+    domain=os.environ.get('ROS_DOMAIN_ID','87' if integrated else '86')
+    stem='integrated-slam-memory' if integrated else 'slam-memory'
+    if domain!=('87' if integrated else '86'):stem+='-domain-'+str(int(domain))
+    world=os.environ.get('JERRY_WORLD_NAME','vbmd_lab')
+    if world!='vbmd_lab':stem+='-world-'+hashlib.sha256(world.encode()).hexdigest()[:12]
+    return Path(__file__).resolve().parents[2]/'simulation/artifacts/jerry'/(stem+'.npz')
 
 
 def write_memory(path,state):
@@ -19,9 +31,12 @@ def write_memory(path,state):
         return value
     metadata=json.dumps({'version':1,'state':encode(state)}).encode()
     path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
-    temporary=path.with_suffix('.tmp')
+    # Each writer owns its own complete archive before atomic publication.
+    # Readers see one complete checkpoint even if two domains save together.
+    fd, name = tempfile.mkstemp(prefix=path.name+'.', suffix='.tmp', dir=path.parent)
+    temporary=Path(name)
     try:
-        with temporary.open('wb') as stream:
+        with os.fdopen(fd, 'wb') as stream:
             np.savez_compressed(stream,metadata=np.frombuffer(metadata,dtype=np.uint8),**arrays)
             stream.flush();os.fsync(stream.fileno())
         temporary.replace(path)
